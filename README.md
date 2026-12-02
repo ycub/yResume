@@ -1,8 +1,26 @@
 # yResume
 
-yResume 是一个简历生成器。它把简历内容、版式样式、A4 预览和导出流程集中在同一个窗口里，便于在本地反复打磨后直接生成 PDF 或 PNG。
+<p>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License MIT" /></a>
+  <img src="https://img.shields.io/badge/version-0.1.0-green" alt="Version 0.1.0" />
+  <img src="https://img.shields.io/badge/platform-Windows%20x64-0078D6" alt="Platform Windows x64" />
+  <img src="https://img.shields.io/badge/Tauri-2-24C8DB" alt="Tauri 2" />
+  <img src="https://img.shields.io/badge/Vue-3-42B883" alt="Vue 3" />
+</p>
+
+本地优先的简历制作工具：在同一个窗口里编辑内容、调版式、看 A4 分页预览，直接导出 PDF 或 PNG。
 
 　　当前仓库只维护 Windows 桌面端；移动端和桌面以外平台的打包暂不考虑。浏览器开发预览仍然可用，但它只是前端调试入口，不是发布目标。
+
+![yResume 编辑器](docs/screenshots/editor.png)
+
+## 为什么是 yResume
+
+- **数据只在本地**：简历、照片和配置都保存在本机，不上传任何服务器。
+- **所见即所得**：A4 预览与 PDF 导出共用同一套分页切片，导出结果与预览一致。
+- **轻量**：安装包不到 3 MB，基于系统 WebView，不需要额外的运行时。
+- **按场景起步**：内置应届 / 社招 / 产品三套内容骨架，项目块按名称、角色、时间、技术栈填写。
+- **可被 AI 读写**：内置 MCP 服务端，支持 Claude Code、Cursor 等 agent 直接读取和修改本地简历。
 
 ## 下载安装
 
