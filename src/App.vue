@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted } from 'vue'
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow'
-import { toast } from '@ui-sdk/vue/toast'
+import { toast } from '~/lib/toast'
 import { useRoute } from 'vue-router'
 import { Toaster } from '@/components/ui/toast'
 import ResumeTabs from '~/components/editor/ResumeTabs.vue'

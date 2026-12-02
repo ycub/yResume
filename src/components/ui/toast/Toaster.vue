@@ -15,9 +15,9 @@ const ICONS = {
 <template>
   <ToastRegion
     aria-label="通知"
-    side="top"
-    align="center"
-    class="z-[70] flex w-[22rem] max-w-[calc(100vw-2rem)] flex-col gap-2 p-4"
+    side="bottom"
+    align="end"
+    class="pointer-events-none z-[70] flex w-[22rem] max-w-[calc(100vw-2rem)] flex-col gap-2 p-4"
   >
     <template #default="{ toast }">
       <Toast

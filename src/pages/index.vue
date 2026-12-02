@@ -2,7 +2,7 @@
 import { FilePlus2, PlugZap, RefreshCw, Search, Settings, Trash2, Upload, X } from '@lucide/vue'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { toast } from '@ui-sdk/vue/toast'
+import { toast } from '~/lib/toast'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'

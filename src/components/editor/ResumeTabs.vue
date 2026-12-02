@@ -2,7 +2,7 @@
 import { computed, nextTick, useTemplateRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { X } from '@lucide/vue'
-import { toast } from '@ui-sdk/vue/toast'
+import { toast } from '~/lib/toast'
 import { flushActiveAutosave } from '~/composables/useAutosave'
 import { useResumeTabs } from '~/composables/useResumeTabs'
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { toast } from '@ui-sdk/vue/toast'
+import { toast } from '~/lib/toast'
 import { Button } from '@/components/ui/button'
 import {
   AlertDialog,

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { toast } from '@ui-sdk/vue/toast'
+import { toast } from '~/lib/toast'
 import {
   BLOCK_KIND_LABELS,
   ENTRY_FIELDS,

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Copy, GripVertical, Trash2 } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
-import { toast } from '@ui-sdk/vue/toast'
+import { toast } from '~/lib/toast'
 import { useSortable } from '@vueuse/integrations/useSortable'
 import { Switch } from '@/components/ui/switch'
 import { Button } from '@/components/ui/button'

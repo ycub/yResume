@@ -69,7 +69,7 @@ describe('首页多文件导入', () => {
     ])
 
     expect(repo.importResume.mock.calls.map(([id]) => id)).toEqual(['a', 'B', 'C'])
-    expect(toast.success).toHaveBeenCalledWith('已导入 3 份简历')
+    expect(toast.success).toHaveBeenCalledWith('已导入 3 份简历', expect.anything())
     wrapper.unmount()
   })
 
@@ -83,8 +83,8 @@ describe('首页多文件导入', () => {
 
     expect(repo.importResume).toHaveBeenCalledTimes(1)
     expect(repo.importResume).toHaveBeenCalledWith('good', expect.anything())
-    expect(toast.success).toHaveBeenCalledWith('已导入 1 份简历')
-    expect(toast.error).toHaveBeenCalledWith('1 个文件导入失败：bad.json')
+    expect(toast.success).toHaveBeenCalledWith('已导入 1 份简历', expect.anything())
+    expect(toast.error).toHaveBeenCalledWith('1 个文件导入失败：bad.json', expect.anything())
     wrapper.unmount()
   })
 })
