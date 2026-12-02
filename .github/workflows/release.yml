@@ -56,6 +56,28 @@ jobs:
       - name: Test
         run: pnpm test
 
+      - name: Extract release notes
+        id: notes
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v ver="## v$version" '
+            $0 == ver { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md > release-notes.md
+          if [ ! -s release-notes.md ]; then
+            echo "::error::CHANGELOG.md 中没有 $version 的条目"
+            exit 1
+          fi
+          echo "--- release notes ---"
+          cat release-notes.md
+          {
+            echo 'body<<RELEASE_NOTES_EOF'
+            cat release-notes.md
+            echo 'RELEASE_NOTES_EOF'
+          } >> "$GITHUB_OUTPUT"
+
       - name: Build and publish release
         uses: tauri-apps/tauri-action@v1
         env:
@@ -65,9 +87,7 @@ jobs:
           tauriScript: pnpm tauri
           tagName: ${{ github.ref_name }}
           releaseName: yResume ${{ github.ref_name }}
-          releaseBody: |
-            Windows x64 安装包，未配置代码签名，首次安装可能触发系统安全提示。
-
-            下载下方的 `yResume_*_x64-setup.exe` 双击安装。
+          # 正文只放 CHANGELOG 里本版本的变更
+          releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: false
           prerelease: false
