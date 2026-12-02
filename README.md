@@ -2,15 +2,13 @@
 
 <p>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License MIT" /></a>
-  <img src="https://img.shields.io/badge/version-0.1.0-green" alt="Version 0.1.0" />
+  <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/yzero-lab/yResume?label=release" alt="Latest release" /></a>
   <img src="https://img.shields.io/badge/platform-Windows%20x64-0078D6" alt="Platform Windows x64" />
   <img src="https://img.shields.io/badge/Tauri-2-24C8DB" alt="Tauri 2" />
   <img src="https://img.shields.io/badge/Vue-3-42B883" alt="Vue 3" />
 </p>
 
 本地优先的简历制作工具：在同一个窗口里编辑内容、调版式、看 A4 分页预览，直接导出 PDF 或 PNG。
-
-　　当前仓库只维护 Windows 桌面端；移动端和桌面以外平台的打包暂不考虑。浏览器开发预览仍然可用，但它只是前端调试入口，不是发布目标。
 
 ![yResume 编辑器](docs/screenshots/editor.png)
 
@@ -24,7 +22,7 @@
 
 ## 下载安装
 
-从 [Releases](../../releases/latest) 下载最新的 `yResume_<版本>_x64-setup.exe`，双击安装。当前只提供 Windows x64 安装包，未配置代码签名，首次安装可能触发系统安全提示。
+从 [Releases](../../releases/latest) 下载最新的 `yResume_<版本>_x64-setup.exe`，双击安装。仅提供 Windows x64 安装包，未配置代码签名，首次安装可能触发系统安全提示。
 
 ## 功能
 
@@ -42,7 +40,7 @@
 
 ## 环境要求
 
-　　安装 Node.js 与 Vite+ CLI（`vp`）后，用 `vp install` 安装依赖。前端统一从 `vp` 进入，日常不需要直接执行 pnpm 命令；Node.js 与包管理器版本以 `package.json` 的 `engines` / `devEngines` 为准。桌面开发还需要 Rust 与 MSVC 构建工具；仅运行前端预览不需要 Rust。
+安装 Node.js 与 Vite+ CLI（`vp`）后，用 `vp install` 安装依赖。前端统一从 `vp` 进入，日常不需要直接执行 pnpm 命令；Node.js 与包管理器版本以 `package.json` 的 `engines` / `devEngines` 为准。桌面开发还需要 Rust 与 MSVC 构建工具；仅运行前端预览不需要 Rust。
 
 ```sh
 vp install
@@ -70,9 +68,9 @@ vp build
 vp run desktop:build
 ```
 
-　　前端产物在 `dist/`，Tauri 打包时自动读取；该目录已忽略，不需要提交。
+前端产物在 `dist/`，Tauri 打包时自动读取；该目录已忽略，不需要提交。
 
-　　桌面安装包输出到 `src-tauri/target/release/bundle/nsis/`，文件名为 `yResume_<版本>_x64-setup.exe`。当前只配置了 NSIS，未启用代码签名。
+桌面安装包输出到 `src-tauri/target/release/bundle/nsis/`，文件名为 `yResume_<版本>_x64-setup.exe`。当前只配置了 NSIS，未启用代码签名。
 
 ## 目录结构
 
@@ -92,11 +90,11 @@ resumes/               浏览器开发模式数据，不随仓库发布
 
 ## 数据存储
 
-　　所有简历、照片与配置只保存在本机，应用不会上传任何内容到服务器。
+所有简历、照片与配置只保存在本机，应用不会上传任何内容到服务器。
 
-　　桌面端首次启动会在系统应用数据目录下创建 `yResume`，配置文件与简历 JSON 都放在这里。配置文件记录当前数据目录，应用启动时会把该目录加入 Tauri 文件访问白名单。可在编辑页的“存储设置”中改到其它目录。
+桌面端首次启动会在系统应用数据目录下创建 `yResume`，配置文件与简历 JSON 都放在这里。配置文件记录当前数据目录，应用启动时会把该目录加入 Tauri 文件访问白名单。可在编辑页的“存储设置”中改到其它目录。
 
-　　浏览器开发模式会把简历写到仓库内的 `resumes/`。该目录已在 `.gitignore` 中排除，真实简历不会被提交到 GitHub。
+浏览器开发模式会把简历写到仓库内的 `resumes/`。该目录已在 `.gitignore` 中排除，真实简历不会被提交到 GitHub。
 
 ## 发布与更新
 
