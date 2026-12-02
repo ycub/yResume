@@ -1,0 +1,27 @@
+catalog:
+  vite: npm:@voidzero-dev/vite-plus-core@1.5.1
+  vite-plus: 1.5.1
+  vitest: 5.0.5
+overrides:
+  vite@*: 'catalog:'
+  vitest@*: 'catalog:'
+peerDependencyRules:
+  allowAny:
+    - vite
+    - vitest
+  allowedVersions:
+    vite: '*'
+    vitest: '*'
+minimumReleaseAgeExclude:
+  - '@voidzero-dev/vite-plus-core@1.5.1'
+  - '@voidzero-dev/vite-plus-darwin-arm64@1.5.1'
+  - '@voidzero-dev/vite-plus-darwin-x64@1.5.1'
+  - '@voidzero-dev/vite-plus-linux-arm64-gnu@1.5.1'
+  - '@voidzero-dev/vite-plus-linux-arm64-musl@1.5.1'
+  - '@voidzero-dev/vite-plus-linux-x64-gnu@1.5.1'
+  - '@voidzero-dev/vite-plus-linux-x64-musl@1.5.1'
+  - '@voidzero-dev/vite-plus-win32-arm64-msvc@1.5.1'
+  - '@voidzero-dev/vite-plus-win32-x64-msvc@1.5.1'
+  - vite-plus@1.5.1
+  - '@ui-sdk/core@0.1.0-beta.23'
+  - '@ui-sdk/vue@0.1.0-beta.23'

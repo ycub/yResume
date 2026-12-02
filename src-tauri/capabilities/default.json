@@ -1,0 +1,54 @@
+[
+  {
+    "$schema": "../gen/schemas/desktop-schema.json",
+    "identifier": "desktop-main",
+    "description": "Desktop window and file permissions",
+    "platforms": ["windows", "linux", "macOS"],
+    "windows": ["main"],
+    "permissions": [
+      "core:default",
+      "core:window:allow-set-focus",
+      "core:window:allow-unminimize",
+      "core:window:allow-close",
+      "core:window:allow-destroy",
+      "core:window:allow-set-size",
+      "core:window:allow-set-min-size",
+      "core:window:allow-set-position",
+      "fs:default",
+      "fs:read-all",
+      "fs:allow-write-file",
+      "fs:allow-write-text-file",
+      "fs:allow-rename",
+      "fs:allow-mkdir",
+      "fs:allow-remove",
+      "dialog:default",
+      "log:default",
+      {
+        "identifier": "fs:allow-appdata-read-recursive",
+        "allow": [{ "path": "$APPDATA" }, { "path": "$APPDATA/**/*" }]
+      },
+      {
+        "identifier": "fs:allow-appdata-write-recursive",
+        "allow": [{ "path": "$APPDATA" }, { "path": "$APPDATA/**/*" }]
+      },
+      {
+        "identifier": "fs:allow-download-read-recursive",
+        "allow": [{ "path": "$DOWNLOAD" }, { "path": "$DOWNLOAD/**/*" }]
+      },
+      {
+        "identifier": "fs:allow-download-write-recursive",
+        "allow": [{ "path": "$DOWNLOAD" }, { "path": "$DOWNLOAD/**/*" }]
+      },
+      "opener:default",
+      {
+        "identifier": "opener:allow-open-path",
+        "allow": [
+          { "path": "$APPDATA" },
+          { "path": "$APPDATA/**/*" },
+          { "path": "$DOWNLOAD" },
+          { "path": "$DOWNLOAD/**/*" }
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,5 @@
+export { default as Menu } from './Menu.vue'
+export { default as MenuContent } from './MenuContent.vue'
+export { default as MenuItem } from './MenuItem.vue'
+export { default as MenuSeparator } from './MenuSeparator.vue'
+export { default as MenuTrigger } from './MenuTrigger.vue'
