@@ -1,6 +1,6 @@
 [package]
 name = "yresume"
-version = "0.1.0"
+version = "0.1.1"
 description = "yResume 简历生成器桌面版"
 authors = ["yResume"]
 license = "MIT"
