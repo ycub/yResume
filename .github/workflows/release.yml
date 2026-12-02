@@ -57,11 +57,12 @@ jobs:
         run: pnpm test
 
       - name: Build and publish release
-        uses: tauri-apps/tauri-action@v0
+        uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tauriScript: pnpm tauri build
+          # tauri-action 会自行追加 build 子命令，这里只给前缀
+          tauriScript: pnpm tauri
           tagName: ${{ github.ref_name }}
           releaseName: yResume ${{ github.ref_name }}
           releaseBody: |
