@@ -29,7 +29,7 @@ import { onMcpDataChange } from '~/lib/mcp-data-sync'
 import { useResumeTabs } from '~/composables/useResumeTabs'
 import { useCreateResumeRequest } from '~/composables/useCreateResume'
 import { useImportResumeRequest } from '~/composables/useFileActions'
-import { currentLocale, t, tn } from '~/lib/i18n'
+import { t } from '~/lib/i18n'
 import {
   getStorageConfig,
   isDesktopRuntime,
@@ -240,7 +240,7 @@ function formatRelative(ms: number) {
   if (diff < day) return t('{n} 小时前', { n: Math.floor(diff / hour) })
   if (diff < 2 * day) return t('昨天')
   if (diff < 7 * day) return t('{n} 天前', { n: Math.floor(diff / day) })
-  return new Intl.DateTimeFormat(currentLocale.value === 'en' ? 'en-US' : 'zh-CN', {
+  return new Intl.DateTimeFormat('zh-CN', {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -311,12 +311,7 @@ async function onImportFile(e: Event) {
   }
 
   await load()
-  if (imported)
-    toast.success(
-      tn('已导入 {n} 份简历', 'Imported {n} resume', 'Imported {n} resumes', imported, {
-        n: imported,
-      }),
-    )
+  if (imported) toast.success(t('已导入 {n} 份简历', { n: imported }))
   if (invalid.length) {
     toast.error(
       t('{n} 个文件不是有效的简历 JSON：{names}', { n: invalid.length, names: fileList(invalid) }),
@@ -339,9 +334,7 @@ async function onImportFile(e: Event) {
         <div>
           <h1 class="font-serif text-2xl font-semibold tracking-tight text-[#172033]">yResume</h1>
           <p class="mt-0.5 text-sm text-[#5b6472]">
-            {{
-              tn('{n} 份简历', '{n} resume', '{n} resumes', resumes.length, { n: resumes.length })
-            }}
+            {{ t('{n} 份简历', { n: resumes.length }) }}
           </p>
         </div>
         <div v-if="!selectMode" class="flex flex-wrap gap-2">

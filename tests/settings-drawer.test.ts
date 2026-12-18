@@ -83,6 +83,7 @@ describe('设置侧边栏', () => {
     expect(text).toContain('MCP 服务')
     expect(text).toContain('数据目录')
     expect(text).toContain('导出目录')
+    expect(document.querySelector('select[aria-label="界面语言"]')).toBeNull()
     w.unmount()
   })
 

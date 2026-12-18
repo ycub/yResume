@@ -29,7 +29,7 @@ export function normalizeHeaderStyle(value: unknown): ResumeHeaderStyle {
 /** 头部照片位置：左 / 上 / 右，与文字对齐互不影响 */
 export type ResumeHeaderPhoto = 'left' | 'top' | 'right'
 
-/** label 用 getter 在读取时翻译，切换语言后渲染即可更新 */
+/** label 用 getter 在读取时生成文案 */
 export const HEADER_PHOTOS = [
   {
     value: 'left',

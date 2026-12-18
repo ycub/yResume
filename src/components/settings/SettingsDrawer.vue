@@ -36,7 +36,7 @@ import {
   updateStorageConfig,
 } from '~/lib/storage'
 import { setDataDirectory } from '~/lib/resume-repo'
-import { LOCALES, currentLocale, setLocale, t, type Locale } from '~/lib/i18n'
+import { t } from '~/lib/i18n'
 
 const props = defineProps<{ open: boolean }>()
 const emit = defineEmits<{
@@ -83,15 +83,6 @@ watch(
   },
   { immediate: true },
 )
-
-async function chooseLocale(next: Locale) {
-  setLocale(next)
-  try {
-    await updateStorageConfig({ locale: next })
-  } catch {
-    toast.error(t('保存语言设置失败'))
-  }
-}
 
 async function refreshMcp() {
   try {
@@ -219,7 +210,7 @@ async function saveStorage() {
         <div>
           <DrawerTitle class="text-base font-semibold text-[#172033]">{{ t('设置') }}</DrawerTitle>
           <DrawerDescription class="mt-0.5 text-xs text-muted-foreground">
-            {{ t('语言、MCP 服务与存储目录') }}
+            {{ t('MCP 服务与存储目录') }}
           </DrawerDescription>
         </div>
         <DrawerClose
@@ -232,16 +223,6 @@ async function saveStorage() {
 
       <div class="min-h-0 flex-1 space-y-6 overflow-y-auto px-4 py-4">
         <section class="space-y-3">
-          <h3 class="text-sm font-medium text-[#172033]">{{ t('语言') }}</h3>
-          <NativeSelect
-            :model-value="currentLocale"
-            :options="LOCALES"
-            aria-label="界面语言"
-            @update:model-value="(value: Locale) => chooseLocale(value)"
-          />
-        </section>
-
-        <section class="space-y-3 border-t border-border pt-5">
           <h3 class="text-sm font-medium text-[#172033]">{{ t('MCP 服务') }}</h3>
           <div class="flex items-center gap-3 rounded-lg border border-border px-3 py-2.5">
             <Switch v-model="enabled" aria-label="启用 MCP 服务器" :disabled="busy" />

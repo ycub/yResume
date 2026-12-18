@@ -95,7 +95,7 @@ function resetStyle() {
   })
 }
 
-// 主题常量里的 label 是 getter，包一层 computed 才能在切换语言后重新取到
+// 主题常量里的 label 是 getter，包一层 computed 保证模板能读取到文案
 const headingStyleOptions = computed(() =>
   SECTION_HEADING_STYLES.map((o) => ({ value: o.value, label: o.label })),
 )

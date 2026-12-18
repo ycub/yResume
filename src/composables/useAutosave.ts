@@ -2,7 +2,7 @@ import { computed, nextTick, ref, watch, onBeforeUnmount, type Ref } from 'vue'
 import { validateResume, type ResumeData } from '../lib/resume-model'
 import { putResume } from '../lib/resume-repo'
 import { isSaveSuppressed } from '../lib/save-suppression'
-import { currentLocale, t } from '../lib/i18n'
+import { t } from '../lib/i18n'
 
 type Status = 'idle' | 'saving' | 'dirty' | 'saved' | 'error'
 
@@ -66,10 +66,7 @@ export function useAutosave(opts: { id: string | (() => string); data: Ref<Resum
         return
       }
       savedHint.value = errs.length ? errs[0] : ''
-      savedTime.value = new Date().toLocaleTimeString(
-        currentLocale.value === 'en' ? 'en-US' : 'zh-CN',
-        { hour12: false },
-      )
+      savedTime.value = new Date().toLocaleTimeString('zh-CN', { hour12: false })
       status.value = 'saved'
     } catch (cause) {
       status.value = 'error'
