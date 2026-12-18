@@ -5,9 +5,13 @@ import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 import vueDevTools from 'vite-plugin-vue-devtools'
 import { resumeFiles } from './resume-files'
+import pkg from './package.json' with { type: 'json' }
 
 // https://vite.dev/config/
 export default defineConfig({
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+  },
   server: {
     // dev 文件源会把简历写到 resumes/，这些是数据而非源码，不能让文件监听触发整页重载
     watch: {

@@ -1,3 +1,5 @@
+import { t } from './i18n'
+
 export type ResumeFontFamily =
   | 'system'
   | 'pingfang'
@@ -17,19 +19,84 @@ export function normalizeEntryMetaPosition(value: unknown): EntryMetaPosition | 
   return value === 'inline' ? 'center' : undefined
 }
 
-/** 头部观感：居中（经典） / 左对齐 / 右对齐，照片位置跟随 */
+/** 头部文字对齐：与照片位置相互独立 */
 export type ResumeHeaderStyle = 'center' | 'left' | 'right'
 
 export function normalizeHeaderStyle(value: unknown): ResumeHeaderStyle {
   return value === 'left' || value === 'right' ? value : 'center'
 }
 
+/** 头部照片位置：左 / 上 / 右，与文字对齐互不影响 */
+export type ResumeHeaderPhoto = 'left' | 'top' | 'right'
+
+/** label 用 getter 在读取时翻译，切换语言后渲染即可更新 */
+export const HEADER_PHOTOS = [
+  {
+    value: 'left',
+    get label() {
+      return t('左')
+    },
+  },
+  {
+    value: 'top',
+    get label() {
+      return t('上')
+    },
+  },
+  {
+    value: 'right',
+    get label() {
+      return t('右')
+    },
+  },
+] as const
+
+/** 旧数据只有 headerStyle：按原来的耦合关系推导照片位置 */
+export function normalizeHeaderPhoto(
+  value: unknown,
+  fallback: ResumeHeaderPhoto,
+): ResumeHeaderPhoto {
+  return value === 'left' || value === 'top' || value === 'right' ? value : fallback
+}
+
+/** 头部信息排列：单行流式，或双列网格 */
+export type HeaderInfoLayout = 'inline' | 'columns'
+
+export const HEADER_INFO_LAYOUTS = [
+  {
+    value: 'inline',
+    get label() {
+      return t('单行')
+    },
+  },
+  {
+    value: 'columns',
+    get label() {
+      return t('双列')
+    },
+  },
+] as const
+
+export function normalizeHeaderInfoLayout(value: unknown): HeaderInfoLayout {
+  return value === 'columns' ? 'columns' : 'inline'
+}
+
 /** 版面结构：单栏自上而下，或左右两栏 */
 export type ResumeLayout = 'single' | 'columns'
 
 export const RESUME_LAYOUTS = [
-  { value: 'single', label: '单栏' },
-  { value: 'columns', label: '双栏' },
+  {
+    value: 'single',
+    get label() {
+      return t('单栏')
+    },
+  },
+  {
+    value: 'columns',
+    get label() {
+      return t('双栏')
+    },
+  },
 ] as const
 
 export function normalizeLayout(value: unknown): ResumeLayout {
@@ -40,10 +107,30 @@ export function normalizeLayout(value: unknown): ResumeLayout {
 export type SectionHeadingStyle = 'underline' | 'band' | 'bar' | 'plain'
 
 export const SECTION_HEADING_STYLES = [
-  { value: 'underline', label: '下划线' },
-  { value: 'band', label: '色块' },
-  { value: 'bar', label: '竖线' },
-  { value: 'plain', label: '无装饰' },
+  {
+    value: 'underline',
+    get label() {
+      return t('下划线')
+    },
+  },
+  {
+    value: 'band',
+    get label() {
+      return t('色块')
+    },
+  },
+  {
+    value: 'bar',
+    get label() {
+      return t('竖线')
+    },
+  },
+  {
+    value: 'plain',
+    get label() {
+      return t('无装饰')
+    },
+  },
 ] as const
 
 export function normalizeSectionHeadingStyle(value: unknown): SectionHeadingStyle {
@@ -56,8 +143,18 @@ export function normalizeSectionHeadingStyle(value: unknown): SectionHeadingStyl
 export type SectionHeadingAlign = 'left' | 'center'
 
 export const SECTION_HEADING_ALIGNS = [
-  { value: 'left', label: '左对齐' },
-  { value: 'center', label: '居中' },
+  {
+    value: 'left',
+    get label() {
+      return t('左对齐')
+    },
+  },
+  {
+    value: 'center',
+    get label() {
+      return t('居中')
+    },
+  },
 ] as const
 
 export function normalizeSectionHeadingAlign(value: unknown): SectionHeadingAlign {
@@ -152,8 +249,12 @@ export type ResumeTheme = {
   pageMargin?: number
   sectionSpacing?: number
   paragraphSpacing?: number
-  /** 头部对齐与克制程度；旧数据 minimal 版式迁移成 left */
+  /** 头部文字对齐；旧数据 minimal 版式迁移成 left */
   headerStyle?: ResumeHeaderStyle
+  /** 头部照片位置；未设置时按 headerStyle 推导，保持旧观感 */
+  headerPhoto?: ResumeHeaderPhoto
+  /** 头部信息排列：单行 / 双列 */
+  headerInfoLayout?: HeaderInfoLayout
   /** 版面结构：单栏 / 双栏 */
   layout?: ResumeLayout
   /** 区块标题装饰样式 */
@@ -175,33 +276,71 @@ export type ResumeTheme = {
 export const FONT_FAMILY_OPTIONS: { value: ResumeFontFamily; label: string; css: string }[] = [
   {
     value: 'system',
-    label: '系统默认',
+    get label() {
+      return t('系统默认')
+    },
     css: `-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif`,
   },
   {
     value: 'pingfang',
-    label: '苹方',
+    get label() {
+      return t('苹方')
+    },
     css: `'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif`,
   },
   {
     value: 'yahei',
-    label: '微软雅黑',
+    get label() {
+      return t('微软雅黑')
+    },
     css: `'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', sans-serif`,
   },
-  { value: 'songti', label: '宋体', css: `SimSun, STSong, 'Songti SC', serif` },
+  {
+    value: 'songti',
+    get label() {
+      return t('宋体')
+    },
+    css: `SimSun, STSong, 'Songti SC', serif`,
+  },
   {
     value: 'noto-sans',
-    label: '思源黑体',
+    get label() {
+      return t('思源黑体')
+    },
     css: `'Noto Sans SC', 'Source Han Sans SC', sans-serif`,
   },
-  { value: 'noto-serif', label: '思源宋体', css: `'Noto Serif SC', 'Source Han Serif SC', serif` },
-  { value: 'arial', label: 'Arial', css: `Arial, Helvetica, sans-serif` },
-  { value: 'times', label: 'Times New Roman', css: `'Times New Roman', Times, serif` },
+  {
+    value: 'noto-serif',
+    get label() {
+      return t('思源宋体')
+    },
+    css: `'Noto Serif SC', 'Source Han Serif SC', serif`,
+  },
+  {
+    value: 'arial',
+    get label() {
+      return t('Arial')
+    },
+    css: `Arial, Helvetica, sans-serif`,
+  },
+  {
+    value: 'times',
+    get label() {
+      return t('Times New Roman')
+    },
+    css: `'Times New Roman', Times, serif`,
+  },
 ]
 
 /** 区块标题字体可选项：默认跟随正文，其余与正文字体一致 */
 export const SECTION_HEADING_FONTS: { value: SectionHeadingFont; label: string; css: string }[] = [
-  { value: 'inherit', label: '跟随正文', css: '' },
+  {
+    value: 'inherit',
+    get label() {
+      return t('跟随正文')
+    },
+    css: '',
+  },
   ...FONT_FAMILY_OPTIONS,
 ]
 
@@ -227,9 +366,33 @@ export const ACCENT_PRESETS = [
 
 /** 整体密度 = 行高 + 区块距 + 段落距 的一键组合，取值必须都在上面的可选项里 */
 export const DENSITY_PRESETS = [
-  { key: 'compact', label: '紧凑', lineHeight: 1.65, sectionSpacing: 20, paragraphSpacing: 6 },
-  { key: 'normal', label: '标准', lineHeight: 1.8, sectionSpacing: 27, paragraphSpacing: 7 },
-  { key: 'airy', label: '宽松', lineHeight: 1.95, sectionSpacing: 36, paragraphSpacing: 10 },
+  {
+    key: 'compact',
+    get label() {
+      return t('紧凑')
+    },
+    lineHeight: 1.65,
+    sectionSpacing: 20,
+    paragraphSpacing: 6,
+  },
+  {
+    key: 'normal',
+    get label() {
+      return t('标准')
+    },
+    lineHeight: 1.8,
+    sectionSpacing: 27,
+    paragraphSpacing: 7,
+  },
+  {
+    key: 'airy',
+    get label() {
+      return t('宽松')
+    },
+    lineHeight: 1.95,
+    sectionSpacing: 36,
+    paragraphSpacing: 10,
+  },
 ] as const
 
 export type DensityPreset = (typeof DENSITY_PRESETS)[number]
@@ -274,6 +437,8 @@ export interface ResolvedTheme {
   sectionSpacing: number
   paragraphSpacing: number
   headerStyle: ResumeHeaderStyle
+  headerPhoto: ResumeHeaderPhoto
+  headerInfoLayout: HeaderInfoLayout
   layout: ResumeLayout
   sectionHeadingStyle: SectionHeadingStyle
   sectionHeadingAlign: SectionHeadingAlign
@@ -296,6 +461,11 @@ export function resolveTheme(theme: ResumeTheme | undefined): ResolvedTheme {
   const sectionSpacing = inOptions(t.sectionSpacing, SECTION_SPACING_OPTIONS, 27)
   const paragraphSpacing = inOptions(t.paragraphSpacing, PARAGRAPH_SPACING_OPTIONS, 7)
   const headerStyle = normalizeHeaderStyle(t.headerStyle)
+  const headerPhoto = normalizeHeaderPhoto(
+    t.headerPhoto,
+    headerStyle === 'left' ? 'left' : headerStyle === 'right' ? 'right' : 'top',
+  )
+  const headerInfoLayout = normalizeHeaderInfoLayout(t.headerInfoLayout)
   const showInfoLabels = t.showInfoLabels !== false
   const showInfoIcons = t.showInfoIcons !== false
   const showContrib = t.showContrib !== false
@@ -317,6 +487,8 @@ export function resolveTheme(theme: ResumeTheme | undefined): ResolvedTheme {
     sectionSpacing,
     paragraphSpacing,
     headerStyle,
+    headerPhoto,
+    headerInfoLayout,
     layout: normalizeLayout(t.layout),
     sectionHeadingStyle: normalizeSectionHeadingStyle(t.sectionHeadingStyle),
     sectionHeadingAlign: normalizeSectionHeadingAlign(t.sectionHeadingAlign),
@@ -341,6 +513,8 @@ export function resolveDocStyle(theme: ResumeTheme | undefined): Record<string, 
     '--doc-section-gap': `${r.sectionSpacing}px`,
     '--doc-para-gap': `${r.paragraphSpacing}px`,
     '--doc-header-align': r.headerStyle,
+    '--doc-header-photo': r.headerPhoto,
+    '--doc-info-layout': r.headerInfoLayout,
     '--doc-heading-font': r.sectionHeadingFontCss,
     '--doc-heading-weight': r.sectionHeadingBold ? '700' : '400',
     '--doc-heading-align': r.sectionHeadingAlign,

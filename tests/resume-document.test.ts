@@ -105,7 +105,7 @@ describe('条目位置', () => {
 })
 
 describe('头部照片', () => {
-  it('三种头部布局都显示照片，只是位置与对齐不同', () => {
+  it('三种文字对齐都显示照片，只是位置与对齐不同', () => {
     const photo = 'data:image/jpeg;base64,/9j/4AAQSkZJRg=='
     const headerClass = (style: 'left' | 'center' | 'right') =>
       mount(ResumeDocument, {
@@ -129,6 +129,32 @@ describe('头部照片', () => {
 
     const withoutPhoto = mount(ResumeDocument, { props: { data: normalizeResume({ name: 'A' }) } })
     expect(withoutPhoto.find('.r-photo').exists()).toBe(false)
+  })
+
+  it('照片位置与信息排列可独立组合，与文字对齐互不影响', () => {
+    const photo = 'data:image/jpeg;base64,/9j/4AAQSkZJRg=='
+    const doc = (theme: Record<string, unknown>) =>
+      mount(ResumeDocument, {
+        props: { data: normalizeResume({ name: 'A', photo, theme }) },
+      })
+
+    // 文字左对齐 + 照片在右 + 信息双列
+    const mixed = doc({ headerStyle: 'left', headerPhoto: 'right', headerInfoLayout: 'columns' })
+    const root = mixed.find('.resume-doc').classes()
+    expect(root).toContain('tpl-left-header')
+    expect(root).toContain('photo-right')
+    expect(root).toContain('info-columns')
+
+    // 文字居中 + 照片在左 + 信息单行
+    const another = doc({ headerStyle: 'center', headerPhoto: 'left' })
+    const anotherRoot = another.find('.resume-doc').classes()
+    expect(anotherRoot).toContain('tpl-classic')
+    expect(anotherRoot).toContain('photo-left')
+    expect(anotherRoot).toContain('info-inline')
+
+    // 旧数据只写 headerStyle 时，照片位置按原耦合关系推导
+    const legacy = doc({ headerStyle: 'center' })
+    expect(legacy.find('.resume-doc').classes()).toContain('photo-top')
   })
 })
 
@@ -634,7 +660,9 @@ describe('InfoList 链接与文本形式', () => {
     const w = mount(InfoList, {
       props: {
         data: normalizeResume({
-          infos: [{ label: 'GitHub', value: 'ynz', kind: 'link', href: 'https://github.com/ynz' }],
+          infos: [
+            { label: 'GitHub', value: 'ycub', kind: 'link', href: 'https://github.com/ycub' },
+          ],
         }),
       },
     })

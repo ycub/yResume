@@ -19,6 +19,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
+import { t } from '~/lib/i18n'
 
 /** 简历照片的竖版比例（单栏 100×140）。裁剪框固定此比例，用户拖动/缩放照片取景。 */
 const PHOTO_ASPECT = 5 / 7
@@ -72,14 +73,14 @@ async function confirm() {
   <Dialog :open="open" @update:open="(v: boolean) => emit('update:open', v)">
     <DialogContent class="photo-crop-dialog sm:max-w-md">
       <DialogHeader>
-        <DialogTitle>裁剪照片</DialogTitle>
-        <DialogDescription>拖动或缩放照片，选择要保留的竖版区域。</DialogDescription>
+        <DialogTitle>{{ t('裁剪照片') }}</DialogTitle>
+        <DialogDescription>{{ t('拖动或缩放照片，选择要保留的竖版区域。') }}</DialogDescription>
       </DialogHeader>
 
       <ImageCropper
         v-if="src"
         v-model:crop="crop"
-        aria-label="裁剪照片"
+        :aria-label="t('裁剪照片')"
         :src="src"
         mode="frame"
         :aspect-ratio="PHOTO_ASPECT"
@@ -88,19 +89,19 @@ async function confirm() {
         :min-height="40"
       >
         <ImageCropperViewport class="photo-crop__viewport">
-          <ImageCropperImage alt="待裁剪照片" />
+          <ImageCropperImage :alt="t('待裁剪照片')" />
           <ImageCropperSelection class="photo-crop__selection" />
         </ImageCropperViewport>
         <div class="photo-crop__controls">
-          <ImageCropperZoom class="photo-crop__zoom" aria-label="缩放" />
-          <ImageCropperRotate class="photo-crop__rotate">旋转</ImageCropperRotate>
+          <ImageCropperZoom class="photo-crop__zoom" :aria-label="t('缩放')" />
+          <ImageCropperRotate class="photo-crop__rotate">{{ t('旋转') }}</ImageCropperRotate>
         </div>
       </ImageCropper>
 
       <DialogFooter>
-        <Button variant="outline" @click="emit('update:open', false)">取消</Button>
+        <Button variant="outline" @click="emit('update:open', false)">{{ t('取消') }}</Button>
         <Button :disabled="!crop || busy" @click="confirm">{{
-          busy ? '处理中…' : '使用照片'
+          busy ? t('处理中…') : t('使用照片')
         }}</Button>
       </DialogFooter>
     </DialogContent>

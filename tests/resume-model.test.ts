@@ -114,14 +114,14 @@ describe('resume-model', () => {
     const d = normalizeResume({
       infos: [
         { label: '城市', value: '广州', kind: 'text' },
-        { label: 'GitHub', value: 'github.com/ynz', kind: 'link' },
+        { label: 'GitHub', value: 'github.com/ycub', kind: 'link' },
         { label: '待填', value: '', kind: 'text' },
       ],
     })
     const list = visibleInfos(d)
     expect(list.map((i) => i.label)).toEqual(['城市', 'GitHub'])
     expect(infoLinkTarget(list[0])).toBe('')
-    expect(infoLinkTarget(list[1])).toBe('https://github.com/ynz')
+    expect(infoLinkTarget(list[1])).toBe('https://github.com/ycub')
     expect(infoLinkTarget({ label: '', value: 'a@b.com', kind: 'link' })).toBe('mailto:a@b.com')
   })
 
@@ -155,7 +155,7 @@ describe('resume-model', () => {
   it('normalizeInfoHref 把裸邮箱 / 电话 / 域名补成绝对 URI，无效内容不成链', () => {
     expect(normalizeInfoHref('a@b.com')).toBe('mailto:a@b.com')
     expect(normalizeInfoHref('138 0000 0000')).toBe('tel:13800000000')
-    expect(normalizeInfoHref('github.com/ynz')).toBe('https://github.com/ynz')
+    expect(normalizeInfoHref('github.com/ycub')).toBe('https://github.com/ycub')
     expect(normalizeInfoHref('https://a.com/x')).toBe('https://a.com/x')
     expect(normalizeInfoHref('wx-demo')).toBe('')
     expect(normalizeInfoHref('广州')).toBe('')
@@ -354,6 +354,24 @@ describe('resume-model', () => {
     expect(sectionTitle(d, 'skills')).toBe('专业技能')
     sectionOf(d, 'experience').title = '实习经历'
     expect(sectionTitle(d, 'experience')).toBe('实习经历')
+  })
+
+  it('读入外部数据时重名区块按序号区分，保证标题唯一', () => {
+    const d = normalizeResume({
+      name: 'A',
+      sections: [
+        { id: 'a', title: '自定义区块', hidden: false, blocks: [] },
+        { id: 'b', title: '自定义区块', hidden: false, blocks: [] },
+        { id: 'c', title: '自定义区块', hidden: false, blocks: [] },
+        { id: 'd', title: '专业技能', hidden: false, blocks: [] },
+      ],
+    })
+    expect(d.sections.map((s) => s.title)).toEqual([
+      '自定义区块',
+      '自定义区块 2',
+      '自定义区块 3',
+      '专业技能',
+    ])
   })
 
   it('右侧内容是自由文本，旧数据的 start / end 自动合并', () => {

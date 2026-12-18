@@ -46,7 +46,7 @@ function onFieldFocus(e: FocusEvent) {
 <template>
   <div
     ref="root"
-    class="min-w-0"
+    class="min-w-0 max-w-full overflow-x-hidden"
     @focusin="onFieldFocus"
     @compositionstart="emit('composing', true)"
     @compositionend="emit('composing', false)"

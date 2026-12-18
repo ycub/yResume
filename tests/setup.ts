@@ -7,6 +7,10 @@ if (!('showPopover' in Element.prototype)) {
   ;(Element.prototype as any).hidePopover = () => {}
 }
 
+if (!Element.prototype.scrollIntoView) {
+  Element.prototype.scrollIntoView = () => {}
+}
+
 if (!globalThis.ResizeObserver) {
   globalThis.ResizeObserver = class {
     observe() {}

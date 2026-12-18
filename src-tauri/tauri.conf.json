@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "yResume",
-  "version": "0.1.1",
+  "version": "0.1.0",
   "identifier": "com.yresume.desktop",
   "build": {
     "frontendDist": "../dist",
@@ -10,6 +10,7 @@
     "beforeBuildCommand": "vp build"
   },
   "app": {
+    "appDirectoriesOverride": "$DATA/ycub/yResume",
     "windows": [
       {
         "title": "yResume",
@@ -19,7 +20,9 @@
         "minHeight": 560,
         "resizable": true,
         "fullscreen": false,
-        "center": true
+        "center": true,
+        "decorations": false,
+        "shadow": true
       }
     ],
     "security": {

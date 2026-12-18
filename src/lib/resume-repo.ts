@@ -1,6 +1,7 @@
 import { createStore, get, set, del, entries } from 'idb-keyval'
 import { normalizeResume, type ResumeData } from './resume-model'
 import { presetResume } from './resume-presets'
+import { t } from './i18n'
 import {
   allowDataDirectory,
   getStorageConfig,
@@ -186,7 +187,7 @@ function desktopBackend(): Promise<ResumeBackend> {
 
 async function fileList(): Promise<FileRecord[]> {
   const res = await fetch(FILES)
-  if (!res.ok) throw new Error(`读取简历文件失败（HTTP ${res.status}）`)
+  if (!res.ok) throw new Error(t('读取简历文件失败（HTTP {status}）', { status: res.status }))
   const body = (await res.json()) as { files?: FileRecord[] }
   return body.files ?? []
 }
@@ -194,7 +195,7 @@ async function fileList(): Promise<FileRecord[]> {
 async function fileGet(id: string): Promise<ResumeData | null> {
   const res = await fetch(`${FILES}/${encodeURIComponent(id)}`)
   if (res.status === 404) return null
-  if (!res.ok) throw new Error(`读取简历失败（HTTP ${res.status}）`)
+  if (!res.ok) throw new Error(t('读取简历失败（HTTP {status}）', { status: res.status }))
   return normalizeResume(await res.json())
 }
 
@@ -204,18 +205,19 @@ async function filePut(id: string, data: ResumeData): Promise<void> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   })
-  if (!res.ok) throw new Error(`保存简历失败（HTTP ${res.status}）`)
+  if (!res.ok) throw new Error(t('保存简历失败（HTTP {status}）', { status: res.status }))
 }
 
 async function fileDelete(id: string): Promise<void> {
   const res = await fetch(`${FILES}/${encodeURIComponent(id)}`, { method: 'DELETE' })
-  if (!res.ok && res.status !== 404) throw new Error(`删除简历失败（HTTP ${res.status}）`)
+  if (!res.ok && res.status !== 404)
+    throw new Error(t('删除简历失败（HTTP {status}）', { status: res.status }))
 }
 
 async function fileExists(id: string): Promise<boolean> {
   const res = await fetch(`${FILES}/${encodeURIComponent(id)}`)
   if (res.status === 404) return false
-  if (!res.ok) throw new Error(`读取简历失败（HTTP ${res.status}）`)
+  if (!res.ok) throw new Error(t('读取简历失败（HTTP {status}）', { status: res.status }))
   return true
 }
 
@@ -293,9 +295,9 @@ export async function deleteResume(id: string): Promise<void> {
 }
 
 export async function setDataDirectory(nextDir: string): Promise<void> {
-  if (!isTauriRuntime()) throw new Error('浏览器版本使用浏览器内部存储，无需设置数据目录')
+  if (!isTauriRuntime()) throw new Error(t('浏览器版本使用浏览器内部存储，无需设置数据目录'))
   const target = nextDir.trim()
-  if (!target) throw new Error('数据目录不能为空')
+  if (!target) throw new Error(t('数据目录不能为空'))
   const current = await getStorageConfig()
   if (current.dataDir === target) return
 
@@ -323,15 +325,15 @@ export async function setDataDirectory(nextDir: string): Promise<void> {
 /** 简历文件名即简历 id；返回错误提示，合法时返回 null */
 export function resumeFileNameError(fileName: string): string | null {
   const name = fileName.trim()
-  if (!name) return '请填写文件名'
-  if (name.length > 80) return '文件名不能超过 80 个字符'
-  if (name.startsWith('.')) return '文件名不能以 . 开头'
-  if (/[\\/:*?"<>|]/.test(name)) return '文件名不能包含 \\ / : * ? " < > |'
+  if (!name) return t('请填写文件名')
+  if (name.length > 80) return t('文件名不能超过 80 个字符')
+  if (name.startsWith('.')) return t('文件名不能以 . 开头')
+  if (/[\\/:*?"<>|]/.test(name)) return t('文件名不能包含 \\ / : * ? " < > |')
   if (Array.from(name).some((char) => char.charCodeAt(0) < 32)) {
-    return '文件名不能包含控制字符'
+    return t('文件名不能包含控制字符')
   }
-  if (/[. ]$/.test(name)) return '文件名不能以空格或 . 结尾'
-  if (WINDOWS_RESERVED.test(name)) return '文件名不能使用 Windows 保留名称'
+  if (/[. ]$/.test(name)) return t('文件名不能以空格或 . 结尾')
+  if (WINDOWS_RESERVED.test(name)) return t('文件名不能使用 Windows 保留名称')
   return null
 }
 
@@ -366,9 +368,9 @@ export async function renameResume(oldId: string, newId: string): Promise<string
   if (base === oldId) return oldId
   const invalid = resumeFileNameError(base)
   if (invalid) throw new Error(invalid)
-  if (await (await backend()).exists(base)) throw new Error('同名简历已存在')
+  if (await (await backend()).exists(base)) throw new Error(t('同名简历已存在'))
   const data = await getResume(oldId)
-  if (!data) throw new Error('简历不存在')
+  if (!data) throw new Error(t('简历不存在'))
   await putResume(base, data)
   await deleteResume(oldId)
   return base

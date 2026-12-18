@@ -3,20 +3,17 @@ import {
   createBlock,
   createSection,
   sectionOf,
+  sectionTitleTaken,
+  uniqueSectionTitle,
   type BlockKind,
   type InfoPreset,
   type ResumeData,
-  type ResumeSection,
-  type SectionBlock,
   type SectionColumn,
 } from '../lib/resume-model'
-import { freshBlock, freshSection, useResumeClipboard } from '../lib/resume-clipboard'
 import { useUndo } from './useUndo'
 
-export function useResumeEditor(data: Ref<ResumeData>, options?: { name?: () => string }) {
+export function useResumeEditor(data: Ref<ResumeData>) {
   const undo = useUndo(data)
-  const { clipboard, copyBlock: putBlock, copySection: putSection } = useResumeClipboard()
-  const sourceName = () => options?.name?.() ?? ''
   const structural = (mutate: () => void) => {
     undo.snapshot()
     mutate()
@@ -40,6 +37,12 @@ export function useResumeEditor(data: Ref<ResumeData>, options?: { name?: () => 
     section.title = next
   }
 
+  /** 标题是否与其它区块重复；用于输入框提示，不阻止逐字编辑 */
+  function isSectionTitleTaken(id: string, value: string): boolean {
+    const next = value.trim()
+    return !!next && sectionTitleTaken(data.value.sections, next, id)
+  }
+
   function setSectionColumn(id: string, column: SectionColumn) {
     const section = sectionOf(data.value, id)
     if (!section || section.column === column) return
@@ -59,13 +62,14 @@ export function useResumeEditor(data: Ref<ResumeData>, options?: { name?: () => 
     })
   }
 
-  /** 模板只在这里展开成普通容器，之后不再保留模板身份 */
-  function addSection(templateId?: string): string {
+  /**
+   * 模板只在这里展开成普通容器，之后不再保留模板身份。
+   * 同一份简历里模板区块唯一：已存在同名区块时返回 null；空白区块可多份，按序号区分。
+   */
+  function addSection(templateId?: string): string | null {
     const section = createSection(templateId)
-    let title = section.title
-    let n = 2
-    while (data.value.sections.some((s) => s.title === title)) title = `${section.title} ${n++}`
-    section.title = title
+    if (templateId && sectionTitleTaken(data.value.sections, section.title)) return null
+    if (!templateId) section.title = uniqueSectionTitle(data.value.sections, section.title)
     structural(() => {
       data.value.sections.push(section)
     })
@@ -102,45 +106,6 @@ export function useResumeEditor(data: Ref<ResumeData>, options?: { name?: () => 
       const [x] = blocks.splice(from, 1)
       blocks.splice(to, 0, x)
     })
-  }
-
-  function copyBlock(sectionId: string, blockId: string): boolean {
-    const block = sectionOf(data.value, sectionId)?.blocks.find((b) => b.id === blockId)
-    if (!block) return false
-    putBlock(block, sourceName())
-    return true
-  }
-
-  function copySection(sectionId: string): boolean {
-    const section = sectionOf(data.value, sectionId)
-    if (!section) return false
-    putSection(section, sourceName())
-    return true
-  }
-
-  function pasteBlock(sectionId: string): string | null {
-    const section = sectionOf(data.value, sectionId)
-    const entry = clipboard.value
-    if (!section || entry?.kind !== 'block') return null
-    const block = freshBlock(entry.payload as SectionBlock)
-    structural(() => {
-      section.blocks.push(block)
-    })
-    return block.id
-  }
-
-  function pasteSection(): string | null {
-    const entry = clipboard.value
-    if (entry?.kind !== 'section') return null
-    const section = freshSection(entry.payload as ResumeSection)
-    let title = section.title
-    let n = 2
-    while (data.value.sections.some((s) => s.title === title)) title = `${section.title} ${n++}`
-    section.title = title
-    structural(() => {
-      data.value.sections.push(section)
-    })
-    return section.id
   }
 
   function setTextLines(sectionId: string, blockId: string, lines: string[]) {
@@ -206,6 +171,7 @@ export function useResumeEditor(data: Ref<ResumeData>, options?: { name?: () => 
     ...undo,
     toggleSection,
     setSectionTitle,
+    isSectionTitleTaken,
     setSectionColumn,
     reorderSections,
     addSection,
@@ -213,10 +179,6 @@ export function useResumeEditor(data: Ref<ResumeData>, options?: { name?: () => 
     addBlock,
     removeBlock,
     moveBlock,
-    copyBlock,
-    copySection,
-    pasteBlock,
-    pasteSection,
     setTextLines,
     addLine,
     removeLine,

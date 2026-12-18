@@ -3,6 +3,7 @@ import { nextTick, onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue
 import { Bold, Link2, List } from '@lucide/vue'
 import { Textarea } from '@/components/ui/textarea'
 import { Toolbar, ToolbarButton } from '@/components/ui/toolbar'
+import { t } from '~/lib/i18n'
 
 const model = defineModel<string>()
 const emit = defineEmits<{ blur: [event: FocusEvent] }>()
@@ -116,7 +117,7 @@ function insertLink() {
   const value = el.value
   const from = el.selectionStart
   const to = el.selectionEnd
-  const label = value.slice(from, to) || '链接文字'
+  const label = value.slice(from, to) || t('链接文字')
   const inserted = `[${label}](https://)`
   const urlStart = from + label.length + 3
   apply(`${value.slice(0, from)}${inserted}${value.slice(to)}`, urlStart, urlStart + 8)
@@ -199,11 +200,11 @@ watch(
 </script>
 
 <template>
-  <div ref="wrap" class="space-y-1" @keydown="onKeydown">
-    <Toolbar aria-label="格式" class="gap-1">
+  <div ref="wrap" class="min-w-0 space-y-1" @keydown="onKeydown">
+    <Toolbar :aria-label="t('格式')" class="gap-1">
       <ToolbarButton
-        title="加粗 (Ctrl+B)"
-        aria-label="加粗"
+        :title="t('加粗 (Ctrl+B)')"
+        :aria-label="t('加粗')"
         class="pointer-coarse:size-11"
         @mousedown.prevent
         @click="toggleBold"
@@ -211,8 +212,8 @@ watch(
         <Bold class="size-3.5" />
       </ToolbarButton>
       <ToolbarButton
-        title="插入链接 (Ctrl+K)"
-        aria-label="插入链接"
+        :title="t('插入链接 (Ctrl+K)')"
+        :aria-label="t('插入链接')"
         class="pointer-coarse:size-11"
         @mousedown.prevent
         @click="insertLink"
@@ -220,8 +221,8 @@ watch(
         <Link2 class="size-3.5" />
       </ToolbarButton>
       <ToolbarButton
-        title="列表项"
-        aria-label="列表项"
+        :title="t('列表项')"
+        :aria-label="t('列表项')"
         class="pointer-coarse:size-11"
         @mousedown.prevent
         @click="toggleList"

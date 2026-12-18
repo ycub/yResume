@@ -5,8 +5,8 @@ import {
   Download,
   FileDown,
   FileText,
+  FolderOpen,
   ImageDown,
-  MoreHorizontal,
   PanelLeftClose,
   PanelLeftOpen,
   PanelRightClose,
@@ -16,10 +16,10 @@ import {
   Undo2,
 } from '@lucide/vue'
 import { ref, watch } from 'vue'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@/components/ui/menu'
 import { TooltipButton } from '@/components/ui/tooltip'
+import { t } from '~/lib/i18n'
 import type { ExportKind } from '~/lib/exporters'
 
 const props = defineProps<{
@@ -40,6 +40,7 @@ const emit = defineEmits<{
   (e: 'redo'): void
   (e: 'revert'): void
   (e: 'export', kind: ExportKind): void
+  (e: 'openExportDir'): void
   (e: 'toggleLeft'): void
   (e: 'toggleRight'): void
 }>()
@@ -86,9 +87,14 @@ function onEnterRename(e: KeyboardEvent) {
   <header
     class="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-[#e3e5e8] bg-white px-2 py-2 sm:px-3"
   >
-    <Button variant="ghost" size="sm" class="shrink-0" @click="emit('home')"
-      ><ChevronLeft />主页</Button
-    >
+    <TooltipButton
+      :label="t('返回主页')"
+      variant="outline"
+      size="icon-sm"
+      class="pointer-coarse:size-11"
+      @click="emit('home')"
+      ><ChevronLeft
+    /></TooltipButton>
     <div class="hidden h-5 w-px shrink-0 bg-[#e3e5e8] sm:block" />
 
     <div class="flex min-w-0 flex-1 items-center gap-1.5 sm:min-w-48">
@@ -96,8 +102,8 @@ function onEnterRename(e: KeyboardEvent) {
       <Input
         v-model="draft"
         class="h-8 min-w-0 flex-1 text-sm font-medium"
-        title="简历文件名（也是导出文件名），回车保存"
-        aria-label="简历文件名"
+        :title="t('简历文件名（也是导出文件名），回车保存')"
+        :aria-label="t('简历文件名')"
         @keydown.enter="onEnterRename"
         @keydown.esc.prevent="cancelRename"
         @blur="commitRename"
@@ -118,67 +124,53 @@ function onEnterRename(e: KeyboardEvent) {
     >
 
     <div class="hidden h-5 w-px shrink-0 bg-[#e3e5e8] sm:block" />
-    <div class="hidden shrink-0 items-center gap-1 sm:flex">
-      <TooltipButton label="撤销" :disabled="!canUndo" @click="emit('undo')"
+    <div class="flex shrink-0 items-center gap-1">
+      <TooltipButton :label="t('撤销')" :disabled="!canUndo" @click="emit('undo')"
         ><Undo2
       /></TooltipButton>
-      <TooltipButton label="重做" :disabled="!canRedo" @click="emit('redo')"
+      <TooltipButton :label="t('重做')" :disabled="!canRedo" @click="emit('redo')"
         ><Redo2
       /></TooltipButton>
-      <TooltipButton label="还原" :disabled="!canRevert" @click="emit('revert')"
+      <TooltipButton :label="t('还原')" :disabled="!canRevert" @click="emit('revert')"
         ><RotateCcw
       /></TooltipButton>
     </div>
 
     <div class="ml-auto flex shrink-0 items-center gap-1">
-      <Menu>
-        <MenuTrigger variant="ghost" size="icon-sm" aria-label="更多编辑操作">
-          <MoreHorizontal />
-        </MenuTrigger>
-        <MenuContent align="end" class="w-48">
-          <MenuItem value="undo" :disabled="!canUndo" @select="emit('undo')">
-            <Undo2 />撤销
-          </MenuItem>
-          <MenuItem value="redo" :disabled="!canRedo" @select="emit('redo')">
-            <Redo2 />重做
-          </MenuItem>
-          <MenuItem value="revert" :disabled="!canRevert" @select="emit('revert')">
-            <RotateCcw />还原
-          </MenuItem>
-          <MenuSeparator />
-          <MenuItem value="toggle-left" @select="emit('toggleLeft')">
-            <PanelLeftOpen v-if="leftCollapsed" />
-            <PanelLeftClose v-else />切换左栏
-          </MenuItem>
-          <MenuItem value="toggle-right" @select="emit('toggleRight')">
-            <PanelRightOpen v-if="rightCollapsed" />
-            <PanelRightClose v-else />切换右栏
-          </MenuItem>
-        </MenuContent>
-      </Menu>
-      <div class="hidden items-center gap-1 xl:flex">
-        <TooltipButton :label="leftCollapsed ? '显示左栏' : '隐藏左栏'" @click="emit('toggleLeft')">
+      <div class="flex items-center gap-1">
+        <TooltipButton
+          class="hidden md:inline-flex"
+          :label="leftCollapsed ? t('显示左栏') : t('隐藏左栏')"
+          @click="emit('toggleLeft')"
+        >
           <PanelLeftOpen v-if="leftCollapsed" />
           <PanelLeftClose v-else />
         </TooltipButton>
         <TooltipButton
-          :label="rightCollapsed ? '显示右栏' : '隐藏右栏'"
+          class="hidden xl:inline-flex"
+          :label="rightCollapsed ? t('显示右栏') : t('隐藏右栏')"
           @click="emit('toggleRight')"
         >
           <PanelRightOpen v-if="rightCollapsed" />
           <PanelRightClose v-else />
         </TooltipButton>
       </div>
+      <div class="h-5 w-px shrink-0 bg-[#e3e5e8]" />
       <Menu>
         <MenuTrigger variant="default" size="sm" :disabled="exporting"
-          ><Download />{{ exporting ? '导出中…' : '导出' }}<ChevronDown class="size-3.5 opacity-70"
+          ><Download />{{ exporting ? t('导出中…') : t('导出')
+          }}<ChevronDown class="size-3.5 opacity-70"
         /></MenuTrigger>
         <MenuContent align="end" class="w-52">
           <MenuItem :disabled="exporting" @select="emit('export', 'pdf')">
-            <FileDown />导出 PDF
+            <FileDown />{{ t('导出 PDF') }}
           </MenuItem>
           <MenuItem :disabled="exporting" @select="emit('export', 'png')">
-            <ImageDown />PNG 长图
+            <ImageDown />{{ t('PNG 长图') }}
+          </MenuItem>
+          <MenuSeparator />
+          <MenuItem @select="emit('openExportDir')">
+            <FolderOpen />{{ t('打开导出目录') }}
           </MenuItem>
         </MenuContent>
       </Menu>

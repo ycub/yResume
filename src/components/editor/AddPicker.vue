@@ -4,6 +4,7 @@ import type { Component } from 'vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@/components/ui/popover'
+import { t } from '~/lib/i18n'
 
 /**
  * 「添加 X」选择面板：顶部搜索、中间可滚动的预制项、底部固定的自定义项。
@@ -35,9 +36,15 @@ const active = ref(0)
 const contentEl = ref<HTMLElement | null>(null)
 const listEl = ref<HTMLElement | null>(null)
 
-const placeholder = computed(
-  () => props.searchPlaceholder ?? `搜索${props.label.replace(/^添加/, '')}`,
-)
+const placeholder = computed(() => {
+  if (props.searchPlaceholder) return props.searchPlaceholder
+  // 去掉「添加」/「Add」前缀，剩下的名词就是搜索对象
+  const keyword = props.label.replace(/^添加/, '').replace(/^Add\s+/i, '')
+  // 中文标签拼成整句查表（如「搜索区块」），英文标签套用占位符模板
+  return /[\u4e00-\u9fff]/.test(keyword)
+    ? t(`搜索${keyword}`)
+    : t('搜索{label}', { label: keyword })
+})
 const initialFocus = computed(() =>
   props.searchable ? '[data-search]' : '[data-slot="add-option"]',
 )
@@ -177,7 +184,7 @@ function onListKeydown(e: KeyboardEvent) {
           </button>
 
           <p v-if="!filtered.length" class="px-2 py-4 text-center text-xs text-muted-foreground">
-            没有匹配的选项
+            {{ t('没有匹配的选项') }}
           </p>
         </div>
 

@@ -3,6 +3,7 @@ import { Files, Maximize2, Minus, Palette, Plus, ScrollText } from '@lucide/vue'
 import { computed, ref, onMounted, onBeforeUnmount, nextTick, watch } from 'vue'
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@/components/ui/popover'
 import ResumeDocument from '~/components/resume/ResumeDocument.vue'
+import { t } from '~/lib/i18n'
 import { type ResumeData } from '~/lib/resume-model'
 import { type Slice } from '~/lib/pagination'
 import { A4W, A4H, PAGE_PAD, PAGE_CONTENT_H, computeDocSlices } from '~/lib/pdf/measure'
@@ -301,7 +302,9 @@ defineExpose({ getDocumentHtml, getPrintHtml, getExportNode })
             </div>
           </div>
         </div>
-        <span class="text-xs text-[#6b7280]">第 {{ i + 1 }} / {{ pageCount }} 页</span>
+        <span class="text-xs text-[#6b7280]">{{
+          t('第 {i} / {n} 页', { i: i + 1, n: pageCount })
+        }}</span>
       </div>
     </div>
 
@@ -312,8 +315,8 @@ defineExpose({ getDocumentHtml, getPrintHtml, getExportNode })
         <button
           type="button"
           class="flex size-8 items-center justify-center pointer-coarse:size-11"
-          title="缩小"
-          aria-label="缩小"
+          :title="t('缩小')"
+          :aria-label="t('缩小')"
           @click="zoomOut"
         >
           <Minus class="size-3.5" />
@@ -322,8 +325,8 @@ defineExpose({ getDocumentHtml, getPrintHtml, getExportNode })
         <button
           type="button"
           class="flex size-8 items-center justify-center pointer-coarse:size-11"
-          title="放大"
-          aria-label="放大"
+          :title="t('放大')"
+          :aria-label="t('放大')"
           @click="zoomIn"
         >
           <Plus class="size-3.5" />
@@ -331,11 +334,11 @@ defineExpose({ getDocumentHtml, getPrintHtml, getExportNode })
         <button
           type="button"
           class="flex h-8 items-center gap-1 px-1 pointer-coarse:h-11"
-          title="自适应缩放"
-          aria-label="自适应缩放"
+          :title="t('自适应缩放')"
+          :aria-label="t('自适应缩放')"
           @click="zoom = null"
         >
-          <Maximize2 class="size-3.5" />自适应
+          <Maximize2 class="size-3.5" />{{ t('自适应') }}
         </button>
         <span class="mx-1 h-4 border-l border-[#e3e5e8]" />
         <Popover v-model:open="colorOpen">
@@ -343,16 +346,18 @@ defineExpose({ getDocumentHtml, getPrintHtml, getExportNode })
             variant="ghost"
             size="icon-xs"
             class="text-muted-foreground"
-            title="悬停高亮颜色"
-            aria-label="悬停高亮颜色"
+            :title="t('悬停高亮颜色')"
+            :aria-label="t('悬停高亮颜色')"
           >
             <Palette class="size-3.5" />
           </PopoverTrigger>
           <PopoverContent side="top" align="end" :side-offset="6" class="w-56 p-3">
-            <PopoverTitle class="mb-2 text-xs text-muted-foreground">悬停高亮颜色</PopoverTitle>
+            <PopoverTitle class="mb-2 text-xs text-muted-foreground">{{
+              t('悬停高亮颜色')
+            }}</PopoverTitle>
             <div class="space-y-2">
               <label class="flex items-center justify-between gap-2 text-xs">
-                <span>区块</span>
+                <span>{{ t('区块') }}</span>
                 <span
                   class="relative size-5 cursor-pointer rounded-full p-[3px] outline-none focus-within:ring-ring focus-within:ring-2 focus-within:ring-offset-1"
                   :style="{ background: COLOR_WHEEL }"
@@ -364,14 +369,14 @@ defineExpose({ getDocumentHtml, getPrintHtml, getExportNode })
                   <input
                     type="color"
                     :value="hoverColors.section"
-                    aria-label="区块高亮颜色"
+                    :aria-label="t('区块高亮颜色')"
                     class="absolute inset-0 size-full cursor-pointer opacity-0"
                     @input="setHoverColor('section', $event)"
                   />
                 </span>
               </label>
               <label class="flex items-center justify-between gap-2 text-xs">
-                <span>块</span>
+                <span>{{ t('块') }}</span>
                 <span
                   class="relative size-5 cursor-pointer rounded-full p-[3px] outline-none focus-within:ring-ring focus-within:ring-2 focus-within:ring-offset-1"
                   :style="{ background: COLOR_WHEEL }"
@@ -383,7 +388,7 @@ defineExpose({ getDocumentHtml, getPrintHtml, getExportNode })
                   <input
                     type="color"
                     :value="hoverColors.block"
-                    aria-label="块高亮颜色"
+                    :aria-label="t('块高亮颜色')"
                     class="absolute inset-0 size-full cursor-pointer opacity-0"
                     @input="setHoverColor('block', $event)"
                   />
@@ -396,7 +401,7 @@ defineExpose({ getDocumentHtml, getPrintHtml, getExportNode })
                 class="text-[11px] text-muted-foreground transition-colors hover:text-foreground"
                 @click="resetHoverColors"
               >
-                恢复默认
+                {{ t('恢复默认') }}
               </button>
             </div>
           </PopoverContent>
@@ -404,13 +409,13 @@ defineExpose({ getDocumentHtml, getPrintHtml, getExportNode })
         <button
           type="button"
           class="flex h-8 items-center gap-1 px-1 pointer-coarse:h-11"
-          :title="mode === 'paged' ? '切换为连续预览' : '切换为分页预览'"
-          aria-label="切换预览模式"
+          :title="mode === 'paged' ? t('切换为连续预览') : t('切换为分页预览')"
+          :aria-label="t('切换预览模式')"
           @click="toggleMode"
         >
           <Files v-if="mode === 'paged'" class="size-3.5" />
           <ScrollText v-else class="size-3.5" />
-          {{ mode === 'paged' ? '分页' : '连续' }}
+          {{ mode === 'paged' ? t('分页') : t('连续') }}
         </button>
       </div>
     </div>

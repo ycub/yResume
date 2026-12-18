@@ -1,11 +1,18 @@
+import { setLocale } from './i18n'
+
 export interface StorageConfig {
   schemaVersion: 1
   dataDir: string
+  /** 空字符串表示使用系统下载目录 */
+  exportDir: string
+  /** 包含全部经历的主简历；空字符串表示未设置 */
+  masterResumeId: string
+  /** 界面语言；未设置时按中文 */
+  locale?: 'zh' | 'en'
   dataMigrated?: boolean
 }
 
 const CONFIG_KEY = 'yresume:storage-config:v1'
-
 let configPromise: Promise<StorageConfig> | null = null
 let configPathPromise: Promise<string> | null = null
 
@@ -36,22 +43,35 @@ function normalizeConfig(raw: unknown, fallback: StorageConfig): StorageConfig {
   return {
     schemaVersion: 1,
     dataDir,
+    exportDir: typeof value.exportDir === 'string' ? value.exportDir.trim() : fallback.exportDir,
+    masterResumeId:
+      typeof value.masterResumeId === 'string'
+        ? value.masterResumeId.trim()
+        : fallback.masterResumeId,
+    locale: value.locale === 'en' ? 'en' : value.locale === 'zh' ? 'zh' : fallback.locale,
     dataMigrated: value.dataMigrated === true || fallback.dataMigrated === true,
   }
 }
 
+/** 桌面端应用目录已由 tauri.conf.json 的 appDirectoriesOverride 指到 %APPDATA%\ycub\yResume */
 async function defaultConfig(): Promise<StorageConfig> {
   if (isTauriRuntime()) {
-    const { appDataDir, join } = await import('@tauri-apps/api/path')
+    const { appDataDir } = await import('@tauri-apps/api/path')
     return {
       schemaVersion: 1,
-      dataDir: await join(await appDataDir(), 'yResume'),
+      dataDir: await appDataDir(),
+      exportDir: '',
+      masterResumeId: '',
+      locale: 'zh',
       dataMigrated: false,
     }
   }
   return {
     schemaVersion: 1,
     dataDir: 'resumes',
+    exportDir: '',
+    masterResumeId: '',
+    locale: 'zh',
     dataMigrated: true,
   }
 }
@@ -93,6 +113,12 @@ async function readConfig(): Promise<StorageConfig> {
     return fallback
   }
   await allowDataDirectory(config.dataDir)
+  if (config.exportDir) {
+    // 自定义导出目录可能位于已拔出的移动盘，授权失败不应阻塞启动
+    try {
+      await allowDataDirectory(config.exportDir)
+    } catch {}
+  }
   return config
 }
 
@@ -115,12 +141,27 @@ export function getStorageConfig(): Promise<StorageConfig> {
   return configPromise
 }
 
+/** 丢弃内存缓存并重新读取配置：外部（如 MCP）改动 config.json 后调用 */
+export async function reloadStorageConfig(): Promise<StorageConfig> {
+  configPromise = null
+  return getStorageConfig()
+}
+
 export async function updateStorageConfig(patch: Partial<StorageConfig>): Promise<StorageConfig> {
-  const current = await getStorageConfig()
+  // 桌面端以磁盘为准再合并，避免外部（如 MCP）刚写入的字段被旧缓存覆盖
+  const current = isTauriRuntime() ? await reloadStorageConfig() : await getStorageConfig()
   const next = normalizeConfig({ ...current, ...patch }, current)
   await writeConfig(next)
   configPromise = Promise.resolve(next)
   return next
+}
+
+/** 启动时把已保存的界面语言应用上；语言独立于简历数据 */
+export async function applyStoredLocale(): Promise<void> {
+  try {
+    const config = await getStorageConfig()
+    if (config.locale) setLocale(config.locale)
+  } catch {}
 }
 
 export async function allowDataDirectory(directory: string): Promise<string> {

@@ -15,6 +15,7 @@ import {
   type InfoKind,
 } from '~/lib/resume-model'
 import { resolveTheme } from '../../lib/resume-theme'
+import { t } from '~/lib/i18n'
 
 /** 一条头部信息：名称 / 内容（内容自动识别链接） */
 const props = defineProps<{
@@ -28,10 +29,10 @@ const props = defineProps<{
   editor: any
 }>()
 
-const KINDS: { value: InfoKind; text: string; hint: string }[] = [
-  { value: 'text', text: '文本', hint: '纯文本，PDF 中不可跳转' },
-  { value: 'link', text: '链接', hint: '链接形式，PDF 中可点击跳转' },
-]
+const KINDS = computed<{ value: InfoKind; text: string; hint: string }[]>(() => [
+  { value: 'text', text: t('文本'), hint: t('纯文本，PDF 中不可跳转') },
+  { value: 'link', text: t('链接'), hint: t('链接形式，PDF 中可点击跳转') },
+])
 
 /** GitHub 条目额外提供贡献图开关 */
 const isGithub = computed(() => /github/i.test(props.item.label || ''))
@@ -86,9 +87,9 @@ function remove() {
         v-model="item.label"
         class="h-8 w-20 shrink-0 text-xs"
         :class="labelsVisible ? '' : 'opacity-50'"
-        placeholder="名称"
+        :placeholder="t('名称')"
         :title="item.label"
-        aria-label="信息名称"
+        :aria-label="t('信息名称')"
       />
       <ToggleGroup
         v-if="!fixedKind"
@@ -96,7 +97,7 @@ function remove() {
         :model-value="item.kind"
         size="xs"
         variant="outline"
-        aria-label="信息形式"
+        :aria-label="t('信息形式')"
         class="h-6 shrink-0"
         @update:model-value="(v) => v && setKind(v as InfoKind)"
       >
@@ -106,7 +107,7 @@ function remove() {
           :value="k.value"
           class="px-1.5 text-[11px]"
           :title="k.hint"
-          :aria-label="`${k.text}形式`"
+          :aria-label="k.value === 'link' ? t('链接形式') : t('文本形式')"
           >{{ k.text }}</ToggleGroupItem
         >
       </ToggleGroup>
@@ -114,12 +115,12 @@ function remove() {
         <label
           v-if="isGithub"
           class="flex cursor-pointer items-center gap-1 whitespace-nowrap text-[11px] text-muted-foreground"
-          title="简历头部下方显示 GitHub 贡献图"
+          :title="t('简历头部下方显示 GitHub 贡献图')"
         >
-          贡献图
+          {{ t('贡献图') }}
           <Switch
             :model-value="resolved.showContrib"
-            aria-label="显示 GitHub 贡献图"
+            :aria-label="t('显示 GitHub 贡献图')"
             @update:model-value="(v: boolean) => setShowContrib(v)"
           />
         </label>
@@ -141,13 +142,15 @@ function remove() {
       <Input
         v-model="item.value"
         class="h-8 w-full text-xs"
-        :placeholder="isLink === 'link' ? '内容（自动识别链接）' : '内容'"
+        :placeholder="isLink === 'link' ? t('内容（自动识别链接）') : t('内容')"
         :title="item.value"
-        aria-label="信息内容"
+        :aria-label="t('信息内容')"
       />
       <div v-if="linkHint || workYearsHint" class="mt-1 text-[11px] leading-4 text-amber-700">
-        <span v-if="linkHint" data-link-hint>未识别到有效链接，PDF 中不会生成可点击链接</span>
-        <span v-else-if="workYearsHint">填 YYYY-MM 自动换算；也可手填「应届」</span>
+        <span v-if="linkHint" data-link-hint>{{
+          t('未识别到有效链接，PDF 中不会生成可点击链接')
+        }}</span>
+        <span v-else-if="workYearsHint">{{ t('填 YYYY-MM 自动换算；也可手填「应届」') }}</span>
       </div>
     </div>
   </div>

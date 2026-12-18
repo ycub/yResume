@@ -37,7 +37,7 @@
   color: var(--doc-accent);
 }
 
-/* 头部对齐跟随主题配置；左对齐时名字更克制、信息行更紧（原「极简单栏」的观感） */
+/* 头部三个维度互相独立：文字对齐（tpl-*）、照片位置（photo-*）、信息排列（info-*） */
 .resume-doc .r-header {
   position: relative;
   text-align: var(--doc-header-align, center);
@@ -56,13 +56,27 @@
   object-fit: cover;
   object-position: center top;
 }
-.resume-doc.tpl-classic .r-header.r-has-photo {
+/* 照片在上：占满一行，文字压在照片下方 */
+.resume-doc.photo-top .r-header.r-has-photo {
   min-height: 0;
   padding-top: 156px;
 }
-.resume-doc.tpl-classic .r-photo {
+.resume-doc.photo-top .r-photo {
   left: 50%;
   transform: translateX(-50%);
+}
+/* 照片在左 / 在右：文字让出照片宽度 */
+.resume-doc.photo-left .r-header.r-has-photo {
+  padding-left: 124px;
+}
+.resume-doc.photo-left .r-photo {
+  left: 8px;
+}
+.resume-doc.photo-right .r-header.r-has-photo {
+  padding-right: 124px;
+}
+.resume-doc.photo-right .r-photo {
+  right: 8px;
 }
 .resume-doc .r-name {
   letter-spacing: 0.12em;
@@ -83,14 +97,20 @@
   margin-top: 10px;
   font-size: 1.077em;
 }
+/* 信息双列：固定两栏网格，长值在栏内换行 */
+.resume-doc.info-columns .r-infos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  justify-content: start;
+  gap: 4px 23px;
+}
+.resume-doc.info-columns .r-info {
+  justify-content: flex-start;
+  text-align: start;
+}
+/* 左 / 右对齐时名字更克制、信息行更紧（原「极简单栏」的观感） */
 .resume-doc.tpl-left-header .r-header {
   margin-bottom: 18px;
-}
-.resume-doc.tpl-left-header .r-header.r-has-photo {
-  padding-left: 124px;
-}
-.resume-doc.tpl-left-header .r-photo {
-  left: 8px;
 }
 .resume-doc.tpl-left-header .r-name {
   font-size: 2.154em;
@@ -106,12 +126,6 @@
 .resume-doc.tpl-right-header .r-header {
   margin-bottom: 18px;
   text-align: right;
-}
-.resume-doc.tpl-right-header .r-header.r-has-photo {
-  padding-right: 124px;
-}
-.resume-doc.tpl-right-header .r-photo {
-  right: 8px;
 }
 .resume-doc.tpl-right-header .r-name {
   font-size: 2.154em;
@@ -356,7 +370,7 @@
   border-left: 1px solid #e5e7eb;
   padding-left: 22px;
 }
-/* 左栏较窄：头部左对齐、照片置顶、信息竖排 */
+/* 左栏较窄：头部左对齐、照片置顶、信息竖排；覆盖照片位置与信息双列设置 */
 .resume-doc.layout-columns .r-header {
   text-align: left;
   margin-bottom: 0;
@@ -378,7 +392,9 @@
   font-size: 1.9em;
   letter-spacing: 0;
 }
-.resume-doc.layout-columns .r-infos {
+.resume-doc.layout-columns .r-infos,
+.resume-doc.layout-columns.info-columns .r-infos {
+  display: flex;
   flex-direction: column;
   align-items: flex-start;
   justify-content: flex-start;

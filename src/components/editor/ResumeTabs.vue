@@ -5,6 +5,7 @@ import { X } from '@lucide/vue'
 import { toast } from '~/lib/toast'
 import { flushActiveAutosave } from '~/composables/useAutosave'
 import { useResumeTabs } from '~/composables/useResumeTabs'
+import { t } from '~/lib/i18n'
 
 const route = useRoute()
 const router = useRouter()
@@ -20,7 +21,7 @@ async function saveBeforeNavigation(): Promise<boolean> {
     await flushActiveAutosave()
     return true
   } catch (e) {
-    toast.error(e instanceof Error ? e.message : '保存失败，请重试后再切换')
+    toast.error(e instanceof Error ? e.message : t('保存失败，请重试后再切换'))
     return false
   }
 }
@@ -70,7 +71,7 @@ function onKeydown(event: KeyboardEvent, id: string) {
     v-if="tabs.length"
     class="hidden h-10 shrink-0 items-stretch gap-1 overflow-x-auto border-b border-[#e3e5e8] bg-[#f8f9fa] px-2 md:flex"
     role="tablist"
-    aria-label="已打开的简历"
+    :aria-label="t('已打开的简历')"
   >
     <div
       v-for="id in tabs"
@@ -101,8 +102,8 @@ function onKeydown(event: KeyboardEvent, id: string) {
       <button
         type="button"
         class="mr-1 inline-flex size-8 items-center justify-center rounded text-[#9ca3af] transition-colors hover:bg-[#eceef1] hover:text-[#111827] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c7cdd6]"
-        :aria-label="`关闭 ${id}`"
-        :title="`关闭 ${id}`"
+        :aria-label="t('关闭 {name}', { name: id })"
+        :title="t('关闭 {name}', { name: id })"
         @click="closeTab(id)"
       >
         <X class="size-3" />

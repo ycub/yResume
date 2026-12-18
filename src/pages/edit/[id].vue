@@ -1,18 +1,22 @@
 <script setup lang="ts">
-import { computed, onMounted, onBeforeUnmount, ref, watch, watchEffect } from 'vue'
+import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toast } from '~/lib/toast'
+import { t } from '~/lib/i18n'
 import { normalizeResume, emptyResume, sectionTitle, githubHandleOf } from '~/lib/resume-model'
 import {
   exportBaseName,
   exportResumePdf,
   exportResumePng,
   openExport,
+  revealExportDirectory,
   type ExportKind,
 } from '~/lib/exporters'
-import { type ResumeHoverColors } from '~/lib/resume-theme'
+import type { ResumeHoverColors } from '~/lib/resume-theme'
 import { getResume, renameResume, resumeFileNameError } from '~/lib/resume-repo'
 import { clearSuppressedSaves, suppressSaves } from '~/lib/save-suppression'
+import { onMcpDataChange, type McpDataChange } from '~/lib/mcp-data-sync'
+import { isTauriRuntime } from '~/lib/storage'
 import { useResumeTabs } from '~/composables/useResumeTabs'
 import { fetchContributions, type ContribResult } from '~/lib/contrib'
 import { preloadInfoIcons } from '~/components/resume/parts/info-icons'
@@ -29,7 +33,7 @@ if (!loaded) await router.replace('/')
 
 const data = ref(normalizeResume(loaded ?? emptyResume()))
 const entrySnapshot = ref(JSON.stringify(data.value))
-const editor = useResumeEditor(data, { name: () => resumeId.value })
+const editor = useResumeEditor(data)
 const autosave = useAutosave({ id: () => resumeId.value, data })
 const { openTab, renameTab } = useResumeTabs()
 if (loaded) openTab(resumeId.value)
@@ -68,7 +72,7 @@ async function goHome() {
   try {
     await flushActiveAutosave()
   } catch (e: any) {
-    toast.error(e?.message || '保存失败，请重试后再离开')
+    toast.error(e?.message || t('保存失败，请重试后再离开'))
     return
   }
   await router.push('/')
@@ -85,10 +89,18 @@ function setHoverColors(value: ResumeHoverColors) {
 }
 
 const activeTitle = computed(() =>
-  active.value === 'basics' ? '基本信息' : sectionTitle(data.value, active.value),
+  active.value === 'basics' ? t('基本信息') : sectionTitle(data.value, active.value),
 )
 const contrib = ref<ContribResult | null>(null)
 const layoutRef = ref<InstanceType<typeof EditorLayout> | null>(null)
+
+async function onOpenExportDir() {
+  try {
+    await revealExportDirectory()
+  } catch (e) {
+    toast.error(e instanceof Error ? e.message : t('打开导出目录失败'))
+  }
+}
 
 function onCompositionEnd() {
   autosave.setComposing(false)
@@ -122,7 +134,7 @@ async function onExport(kind: ExportKind) {
   const base = exportBaseName(resumeId.value)
   const node = layoutRef.value?.getExportNode()
   if (!node) {
-    toast.error('预览未就绪，请稍后重试')
+    toast.error(t('预览未就绪，请稍后重试'))
     return
   }
   exporting.value = true
@@ -133,21 +145,21 @@ async function onExport(kind: ExportKind) {
       kind === 'pdf'
         ? await exportResumePdf(node, `${base}.pdf`)
         : await exportResumePng(node, `${base}.png`)
-    toast.success(`已导出 ${result.name}`, {
+    toast.success(t('已导出 {name}', { name: result.name }), {
       action: {
-        label: '打开文件',
+        label: t('打开文件'),
         onAction: async () => {
           try {
             await openExport(result)
           } catch (cause) {
-            toast.error(cause instanceof Error ? cause.message : '打开文件失败')
+            toast.error(cause instanceof Error ? cause.message : t('打开文件失败'))
           }
         },
       },
     })
   } catch (e) {
     console.error('导出失败', e)
-    toast.error(kind === 'pdf' ? 'PDF 导出失败，请重试' : '图片导出失败，请重试')
+    toast.error(kind === 'pdf' ? t('PDF 导出失败，请重试') : t('图片导出失败，请重试'))
   } finally {
     exporting.value = false
   }
@@ -158,9 +170,52 @@ function canRevert() {
 }
 function revert() {
   if (!canRevert()) return
-  if (!window.confirm('丢弃本次打开编辑器后的全部修改？')) return
+  if (!window.confirm(t('丢弃本次打开编辑器后的全部修改？'))) return
   data.value = JSON.parse(entrySnapshot.value)
   editor.reset()
+}
+
+let unlistenMcp: (() => void) | null = null
+let unmounted = false
+
+async function leaveDeletedResume(): Promise<void> {
+  autosave.discardPending()
+  toast.info(t('该简历已被删除'))
+  await router.replace('/')
+}
+
+async function reloadFromDisk(): Promise<void> {
+  try {
+    const latest = await getResume(resumeId.value)
+    if (!latest) {
+      await leaveDeletedResume()
+      return
+    }
+    const next = normalizeResume(latest)
+    entrySnapshot.value = JSON.stringify(next)
+    editor.reset()
+    focusedBlock.value = null
+    await autosave.adoptExternal(next)
+  } catch (cause) {
+    toast.error(cause instanceof Error ? cause.message : t('重新加载失败'))
+  }
+}
+
+async function onExternalDataChange(change: McpDataChange): Promise<void> {
+  if (change.kind !== 'resume' || change.id !== resumeId.value) return
+  if (change.action === 'delete') {
+    await leaveDeletedResume()
+    return
+  }
+  if (change.action !== 'update') return
+  const clean = autosave.status.value === 'idle' || autosave.status.value === 'saved'
+  if (!clean) {
+    toast.warning(t('该简历已被外部修改，重新加载会丢弃未保存的修改'), {
+      action: { label: t('重新加载'), onAction: () => void reloadFromDisk() },
+    })
+    return
+  }
+  await reloadFromDisk()
 }
 
 function isEditableTarget(target: EventTarget | null): boolean {
@@ -182,7 +237,7 @@ function onKeydown(e: KeyboardEvent) {
   if (k === 's') {
     e.preventDefault()
     void autosave.saveNow().catch((cause: unknown) => {
-      toast.error(cause instanceof Error ? cause.message : '保存失败')
+      toast.error(cause instanceof Error ? cause.message : t('保存失败'))
     })
     return
   }
@@ -192,8 +247,20 @@ function onKeydown(e: KeyboardEvent) {
     else editor.undo()
   }
 }
-onMounted(() => document.addEventListener('keydown', onKeydown))
+onMounted(() => {
+  document.addEventListener('keydown', onKeydown)
+  if (!isTauriRuntime()) return
+  void onMcpDataChange((change) => {
+    void onExternalDataChange(change)
+  }).then((off) => {
+    if (unmounted) off()
+    else unlistenMcp = off
+  })
+})
 onBeforeUnmount(() => {
+  unmounted = true
+  unlistenMcp?.()
+  unlistenMcp = null
   document.removeEventListener('keydown', onKeydown)
 })
 
@@ -223,10 +290,10 @@ async function renameTo(next: string): Promise<boolean> {
     renameTab(oldId, finalId)
     resumeId.value = finalId
     await router.replace(`/edit/${encodeURIComponent(finalId)}`)
-    toast.success(`已重命名为「${finalId}」`)
+    toast.success(t('已重命名为「{name}」', { name: finalId }))
     return true
   } catch (e: any) {
-    toast.error(e?.message || '重命名失败')
+    toast.error(e?.message || t('重命名失败'))
     return false
   }
 }
@@ -255,6 +322,7 @@ async function renameTo(next: string): Promise<boolean> {
       @redo="editor.redo()"
       @revert="revert()"
       @export="onExport"
+      @open-export-dir="onOpenExportDir"
       @toggle-left="togglePanel('left')"
       @toggle-right="togglePanel('right')"
     />

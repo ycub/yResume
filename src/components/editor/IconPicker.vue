@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@/components/ui/popover'
 import { INFO_ICON_OPTIONS, iconComponent } from '@/components/resume/parts/info-icons'
 import type { InfoIconKey } from '~/lib/resume-model'
+import { t } from '~/lib/i18n'
 
 /** 信息图标选择器：常用图标 + Iconify 在线搜索 */
 const props = defineProps<{
@@ -34,11 +35,13 @@ function displayName(key: string): string {
   return name.charAt(0).toUpperCase() + name.slice(1)
 }
 
-const common: PickerIcon[] = INFO_ICON_OPTIONS.map((o) => ({
-  key: o.key,
-  name: o.label,
-  icon: iconComponent(o.key),
-}))
+const common = computed<PickerIcon[]>(() =>
+  INFO_ICON_OPTIONS.map((o) => ({
+    key: o.key,
+    name: t(o.label),
+    icon: iconComponent(o.key),
+  })),
+)
 
 const open = ref(false)
 const query = ref('')
@@ -52,7 +55,9 @@ const grid = ref<InstanceType<typeof IconGrid> | null>(null)
 const resultGrid = ref<InstanceType<typeof IconGrid> | null>(null)
 
 const currentIcon = computed(() => iconComponent(props.value))
-const triggerLabel = computed(() => `更改${props.label || '信息'}图标`)
+const triggerLabel = computed(() =>
+  props.label ? t('更改{name}图标', { name: props.label }) : t('更改信息图标'),
+)
 
 watch(open, (opened) => {
   if (!opened) {
@@ -147,14 +152,14 @@ function onSearchEnter(e: KeyboardEvent) {
       class="w-80 p-2"
     >
       <div class="mb-1.5 flex h-5 items-center justify-between gap-2">
-        <PopoverTitle class="text-xs text-muted-foreground">选择图标</PopoverTitle>
+        <PopoverTitle class="text-xs text-muted-foreground">{{ t('选择图标') }}</PopoverTitle>
         <button
           v-if="value"
           type="button"
           class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
           @click="clear"
         >
-          <Ban class="size-3" />清除
+          <Ban class="size-3" />{{ t('清除') }}
         </button>
       </div>
 
@@ -166,8 +171,8 @@ function onSearchEnter(e: KeyboardEvent) {
           v-model="query"
           data-search
           class="h-8 pl-8 text-xs"
-          placeholder="搜索图标（英文，如 github / calendar）"
-          aria-label="搜索图标"
+          :placeholder="t('搜索图标（英文，如 github / calendar）')"
+          :aria-label="t('搜索图标')"
           @keydown.down.prevent="focusFirstGrid"
           @keydown.enter="onSearchEnter"
         />
@@ -175,12 +180,12 @@ function onSearchEnter(e: KeyboardEvent) {
 
       <div class="max-h-64 overflow-y-auto">
         <template v-if="!query.trim()">
-          <p class="px-0.5 pb-1 text-[11px] text-muted-foreground">常用</p>
+          <p class="px-0.5 pb-1 text-[11px] text-muted-foreground">{{ t('常用') }}</p>
           <IconGrid
             ref="grid"
             :items="common"
             :value="value"
-            label="常用图标"
+            :label="t('常用图标')"
             @select="choose"
             @leave-up="focusSearch"
           />
@@ -190,12 +195,12 @@ function onSearchEnter(e: KeyboardEvent) {
           <p class="px-0.5 pb-1 text-[11px] text-muted-foreground">
             {{
               loading
-                ? '搜索中…'
+                ? t('搜索中…')
                 : failed
-                  ? '搜索失败，请检查网络'
+                  ? t('搜索失败，请检查网络')
                   : total
-                    ? `找到 ${total} 个`
-                    : '没有匹配的图标'
+                    ? t('找到 {count} 个', { count: total })
+                    : t('没有匹配的图标')
             }}
           </p>
 
@@ -204,7 +209,7 @@ function onSearchEnter(e: KeyboardEvent) {
             ref="resultGrid"
             :items="results"
             :value="value"
-            label="搜索结果"
+            :label="t('搜索结果')"
             @select="choose"
             @leave-up="focusSearch"
           />
@@ -212,14 +217,14 @@ function onSearchEnter(e: KeyboardEvent) {
             v-else-if="!loading && !failed"
             class="px-1 py-4 text-center text-xs text-muted-foreground"
           >
-            换个关键词试试
+            {{ t('换个关键词试试') }}
           </p>
 
           <p
             v-if="!loading && !failed && total > results.length"
             class="px-0.5 pt-2 text-[11px] text-muted-foreground"
           >
-            仅显示前 {{ results.length }} 个，继续输入以缩小范围
+            {{ t('仅显示前 {count} 个，继续输入以缩小范围', { count: results.length }) }}
           </p>
         </template>
       </div>

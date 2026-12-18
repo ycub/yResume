@@ -7,6 +7,7 @@ import SectionEditorPane from './SectionEditorPane.vue'
 import ResumePreview from './ResumePreview.vue'
 import type { useResumeEditor } from '~/composables/useResumeEditor'
 import type { ContribResult } from '~/lib/contrib'
+import { t } from '~/lib/i18n'
 import type { ResumeData } from '~/lib/resume-model'
 import type { ResumeHoverColors } from '~/lib/resume-theme'
 
@@ -50,11 +51,11 @@ const view = shallowRef<EditorView>('edit')
 const preview = useTemplateRef<InstanceType<typeof ResumePreview>>('preview')
 const outline = useTemplateRef<HTMLDetailsElement>('outline')
 
-const views: { value: EditorView; label: string }[] = [
-  { value: 'edit', label: '编辑' },
-  { value: 'style', label: '样式' },
-  { value: 'preview', label: '预览' },
-]
+const views = computed<{ value: EditorView; label: string }[]>(() => [
+  { value: 'edit', label: t('编辑') },
+  { value: 'style', label: t('样式') },
+  { value: 'preview', label: t('预览') },
+])
 
 function setView(value: unknown) {
   if (value === 'edit' || value === 'style' || value === 'preview') view.value = value
@@ -96,7 +97,7 @@ defineExpose({
         />
       </div>
       <div v-if="desktop" class="border-t border-border p-3">
-        <p class="mb-2 text-xs font-semibold">布局与样式</p>
+        <p class="mb-2 text-xs font-semibold">{{ t('布局与样式') }}</p>
         <StylePanel :data="data" :editor="editor" />
       </div>
     </aside>
@@ -111,7 +112,7 @@ defineExpose({
           :model-value="view"
           size="sm"
           variant="outline"
-          aria-label="工作区视图"
+          :aria-label="t('工作区视图')"
           @update:model-value="setView"
         >
           <ToggleGroupItem v-for="item in views" :key="item.value" :value="item.value" class="px-4">
@@ -126,7 +127,9 @@ defineExpose({
         class="min-h-0 flex-1 overflow-y-auto p-3"
       >
         <details ref="outline" class="mb-4 rounded-lg border border-border bg-white lg:hidden">
-          <summary class="cursor-pointer px-3 py-2.5 text-sm font-medium">区块与排序</summary>
+          <summary class="cursor-pointer px-3 py-2.5 text-sm font-medium">
+            {{ t('区块与排序') }}
+          </summary>
           <div class="border-t border-border p-3">
             <OutlinePanel
               :data="data"
@@ -196,7 +199,7 @@ defineExpose({
     <nav
       v-if="phone"
       class="mobile-view-nav shrink-0 border-t border-border bg-background px-3 py-1.5"
-      aria-label="编辑器视图"
+      :aria-label="t('编辑器视图')"
     >
       <ToggleGroup
         type="single"
@@ -204,7 +207,7 @@ defineExpose({
         size="sm"
         variant="outline"
         class="w-full"
-        aria-label="移动端视图"
+        :aria-label="t('移动端视图')"
         @update:model-value="setView"
       >
         <ToggleGroupItem

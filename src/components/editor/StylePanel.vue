@@ -1,14 +1,25 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { ChevronDown } from '@lucide/vue'
+import {
+  ColorPicker,
+  ColorPickerArea,
+  ColorPickerAreaThumb,
+  ColorPickerInput,
+  ColorPickerSlider,
+  ColorPickerSliderThumb,
+  ColorPickerSwatch,
+} from '@ui-sdk/vue/color-picker'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { NativeSelect, numberOptions } from '@/components/ui/native-select'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Slider } from '@/components/ui/slider'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { type ResumeData } from '~/lib/resume-model'
+import { t } from '~/lib/i18n'
 import {
   ACCENT_PRESETS,
   DENSITY_PRESETS,
@@ -84,18 +95,25 @@ function resetStyle() {
   })
 }
 
-const headingStyleOptions = SECTION_HEADING_STYLES.map((o) => ({ value: o.value, label: o.label }))
-const headingFontOptions = SECTION_HEADING_FONTS.map((o) => ({
-  value: o.value,
-  label: o.label,
-  style: o.css ? { fontFamily: o.css } : undefined,
-}))
+// 主题常量里的 label 是 getter，包一层 computed 才能在切换语言后重新取到
+const headingStyleOptions = computed(() =>
+  SECTION_HEADING_STYLES.map((o) => ({ value: o.value, label: o.label })),
+)
+const headingFontOptions = computed(() =>
+  SECTION_HEADING_FONTS.map((o) => ({
+    value: o.value,
+    label: o.label,
+    style: o.css ? { fontFamily: o.css } : undefined,
+  })),
+)
 
-const fontOptions = FONT_FAMILY_OPTIONS.map((f) => ({
-  value: f.value,
-  label: f.label,
-  style: { fontFamily: f.css },
-}))
+const fontOptions = computed(() =>
+  FONT_FAMILY_OPTIONS.map((f) => ({
+    value: f.value,
+    label: f.label,
+    style: { fontFamily: f.css },
+  })),
+)
 const fontSizeOptions = numberOptions(FONT_SIZE_OPTIONS, 'px')
 const marginOptions = numberOptions(PAGE_MARGIN_OPTIONS, 'mm')
 const sectionOptions = numberOptions(SECTION_SPACING_OPTIONS, 'px')
@@ -106,7 +124,7 @@ const paragraphOptions = numberOptions(PARAGRAPH_SPACING_OPTIONS, 'px')
   <div class="space-y-4 text-xs">
     <Collapsible default-open class="space-y-2">
       <CollapsibleTrigger>
-        布局
+        {{ t('布局') }}
         <ChevronDown
           class="size-3.5 shrink-0 text-muted-foreground transition-transform"
           aria-hidden="true"
@@ -114,13 +132,15 @@ const paragraphOptions = numberOptions(PARAGRAPH_SPACING_OPTIONS, 'px')
       </CollapsibleTrigger>
       <CollapsiblePanel>
         <div class="grid grid-cols-[4.5rem_1fr] items-center gap-3">
-          <Label class="text-xs font-normal whitespace-nowrap text-muted-foreground">版式</Label>
+          <Label class="text-xs font-normal whitespace-nowrap text-muted-foreground">{{
+            t('版式')
+          }}</Label>
           <ToggleGroup
             type="single"
             :model-value="resolved.layout"
             size="sm"
             variant="outline"
-            aria-label="版式"
+            :aria-label="t('版式')"
             class="justify-self-end"
             @update:model-value="(v) => v && set({ layout: v as ResumeLayout })"
           >
@@ -138,7 +158,7 @@ const paragraphOptions = numberOptions(PARAGRAPH_SPACING_OPTIONS, 'px')
 
     <Collapsible default-open class="space-y-2">
       <CollapsibleTrigger>
-        区块标题
+        {{ t('区块标题') }}
         <ChevronDown
           class="size-3.5 shrink-0 text-muted-foreground transition-transform"
           aria-hidden="true"
@@ -149,7 +169,7 @@ const paragraphOptions = numberOptions(PARAGRAPH_SPACING_OPTIONS, 'px')
           <Label
             for="style-heading-style"
             class="text-xs font-normal whitespace-nowrap text-muted-foreground"
-            >样式</Label
+            >{{ t('样式') }}</Label
           >
           <NativeSelect
             id="style-heading-style"
@@ -159,13 +179,15 @@ const paragraphOptions = numberOptions(PARAGRAPH_SPACING_OPTIONS, 'px')
           />
         </div>
         <div class="grid grid-cols-[4.5rem_1fr] items-center gap-3">
-          <Label class="text-xs font-normal whitespace-nowrap text-muted-foreground">对齐</Label>
+          <Label class="text-xs font-normal whitespace-nowrap text-muted-foreground">{{
+            t('对齐')
+          }}</Label>
           <ToggleGroup
             type="single"
             :model-value="resolved.sectionHeadingAlign"
             size="sm"
             variant="outline"
-            aria-label="区块标题对齐"
+            :aria-label="t('区块标题对齐')"
             class="justify-self-end"
             @update:model-value="(v) => v && set({ sectionHeadingAlign: v as SectionHeadingAlign })"
           >
@@ -182,7 +204,7 @@ const paragraphOptions = numberOptions(PARAGRAPH_SPACING_OPTIONS, 'px')
           <Label
             for="style-heading-font"
             class="text-xs font-normal whitespace-nowrap text-muted-foreground"
-            >字体</Label
+            >{{ t('字体') }}</Label
           >
           <NativeSelect
             id="style-heading-font"
@@ -192,10 +214,12 @@ const paragraphOptions = numberOptions(PARAGRAPH_SPACING_OPTIONS, 'px')
           />
         </div>
         <div class="grid grid-cols-[4.5rem_1fr] items-center gap-3">
-          <Label class="text-xs font-normal whitespace-nowrap text-muted-foreground">加粗</Label>
+          <Label class="text-xs font-normal whitespace-nowrap text-muted-foreground">{{
+            t('加粗')
+          }}</Label>
           <Switch
             :model-value="resolved.sectionHeadingBold"
-            aria-label="区块标题加粗"
+            :aria-label="t('区块标题加粗')"
             class="justify-self-end"
             @update:model-value="(v: boolean) => set({ sectionHeadingBold: v })"
           />
@@ -205,7 +229,7 @@ const paragraphOptions = numberOptions(PARAGRAPH_SPACING_OPTIONS, 'px')
 
     <Collapsible default-open class="space-y-2">
       <CollapsibleTrigger>
-        正文
+        {{ t('正文') }}
         <ChevronDown
           class="size-3.5 shrink-0 text-muted-foreground transition-transform"
           aria-hidden="true"
@@ -216,14 +240,14 @@ const paragraphOptions = numberOptions(PARAGRAPH_SPACING_OPTIONS, 'px')
           <Label
             for="style-density"
             class="text-xs font-normal whitespace-nowrap text-muted-foreground"
-            >整体密度</Label
+            >{{ t('整体密度') }}</Label
           >
           <ToggleGroup
             type="single"
             :model-value="activePreset"
             size="sm"
             variant="outline"
-            aria-label="整体密度"
+            :aria-label="t('整体密度')"
             class="justify-self-end"
             @update:model-value="(v) => v && applyPreset(DENSITY_PRESETS.find((p) => p.key === v)!)"
           >
@@ -240,7 +264,7 @@ const paragraphOptions = numberOptions(PARAGRAPH_SPACING_OPTIONS, 'px')
           <Label
             for="style-font-family"
             class="text-xs font-normal whitespace-nowrap text-muted-foreground"
-            >字体</Label
+            >{{ t('字体') }}</Label
           >
           <NativeSelect
             id="style-font-family"
@@ -253,7 +277,7 @@ const paragraphOptions = numberOptions(PARAGRAPH_SPACING_OPTIONS, 'px')
           <Label
             for="style-font-size"
             class="text-xs font-normal whitespace-nowrap text-muted-foreground"
-            >字号</Label
+            >{{ t('字号') }}</Label
           >
           <NativeSelect
             id="style-font-size"
@@ -263,8 +287,10 @@ const paragraphOptions = numberOptions(PARAGRAPH_SPACING_OPTIONS, 'px')
           />
         </div>
         <div class="flex items-center gap-2">
-          <Label for="style-line-height" class="shrink-0 text-xs font-normal text-muted-foreground"
-            >行高</Label
+          <Label
+            for="style-line-height"
+            class="shrink-0 text-xs font-normal text-muted-foreground"
+            >{{ t('行高') }}</Label
           >
           <Slider
             id="style-line-height"
@@ -272,7 +298,7 @@ const paragraphOptions = numberOptions(PARAGRAPH_SPACING_OPTIONS, 'px')
             :min="LINE_HEIGHT_MIN"
             :max="LINE_HEIGHT_MAX"
             :step="LINE_HEIGHT_STEP"
-            aria-label="行高"
+            :aria-label="t('行高')"
             class="min-w-0 flex-1"
             @update:model-value="(v) => v && set({ lineHeight: v[0] })"
           />
@@ -283,7 +309,7 @@ const paragraphOptions = numberOptions(PARAGRAPH_SPACING_OPTIONS, 'px')
 
     <Collapsible default-open class="space-y-2">
       <CollapsibleTrigger>
-        间距
+        {{ t('间距') }}
         <ChevronDown
           class="size-3.5 shrink-0 text-muted-foreground transition-transform"
           aria-hidden="true"
@@ -294,7 +320,7 @@ const paragraphOptions = numberOptions(PARAGRAPH_SPACING_OPTIONS, 'px')
           <Label
             for="style-page-margin"
             class="text-xs font-normal whitespace-nowrap text-muted-foreground"
-            >页边距</Label
+            >{{ t('页边距') }}</Label
           >
           <NativeSelect
             id="style-page-margin"
@@ -307,7 +333,7 @@ const paragraphOptions = numberOptions(PARAGRAPH_SPACING_OPTIONS, 'px')
           <Label
             for="style-section-spacing"
             class="text-xs font-normal whitespace-nowrap text-muted-foreground"
-            >区块距</Label
+            >{{ t('区块距') }}</Label
           >
           <NativeSelect
             id="style-section-spacing"
@@ -320,7 +346,7 @@ const paragraphOptions = numberOptions(PARAGRAPH_SPACING_OPTIONS, 'px')
           <Label
             for="style-paragraph-spacing"
             class="text-xs font-normal whitespace-nowrap text-muted-foreground"
-            >段落距</Label
+            >{{ t('段落距') }}</Label
           >
           <NativeSelect
             id="style-paragraph-spacing"
@@ -334,7 +360,7 @@ const paragraphOptions = numberOptions(PARAGRAPH_SPACING_OPTIONS, 'px')
 
     <Collapsible default-open class="space-y-2">
       <CollapsibleTrigger>
-        强调色
+        {{ t('强调色') }}
         <ChevronDown
           class="size-3.5 shrink-0 text-muted-foreground transition-transform"
           aria-hidden="true"
@@ -346,29 +372,46 @@ const paragraphOptions = numberOptions(PARAGRAPH_SPACING_OPTIONS, 'px')
             v-for="c in ACCENT_PRESETS"
             :key="c"
             type="button"
-            class="size-5 rounded-full border border-border"
+            class="size-6 rounded-full border border-border"
             :class="resolved.accent.toLowerCase() === c ? 'ring-ring ring-2 ring-offset-1' : ''"
             :style="{ background: c }"
-            :aria-label="`强调色 ${c}`"
+            :aria-label="t('强调色 {color}', { color: c })"
             @click="set({ accent: c })"
           />
-          <label
-            class="relative size-5 cursor-pointer rounded-full p-[3px] outline-none focus-within:ring-ring focus-within:ring-2 focus-within:ring-offset-1"
-            :style="{
-              background:
-                'conic-gradient(#ef4444, #f59e0b, #22c55e, #06b6d4, #3b82f6, #8b5cf6, #ef4444)',
-            }"
-            title="自定义颜色"
+          <ColorPicker
+            :value="resolved.accent"
+            :aria-label="t('自定义强调色')"
+            space="hsv"
+            format="hex"
+            @value-change="(v: string) => set({ accent: v })"
           >
-            <span class="block size-full rounded-full" :style="{ background: resolved.accent }" />
-            <input
-              type="color"
-              :value="resolved.accent"
-              aria-label="自定义强调色"
-              class="absolute inset-0 size-full cursor-pointer opacity-0"
-              @input="set({ accent: ($event.target as HTMLInputElement).value })"
-            />
-          </label>
+            <Popover>
+              <PopoverTrigger
+                variant="ghost"
+                class="relative size-6 rounded-full border border-border p-0"
+              >
+                <ColorPickerSwatch
+                  class="block size-full rounded-full bg-[var(--color-picker-color)]"
+                />
+                <span class="sr-only">{{ t('自定义强调色') }}</span>
+              </PopoverTrigger>
+              <PopoverContent side="bottom" align="end" class="w-60 space-y-2 p-3">
+                <ColorPickerArea class="h-28 w-full rounded-md bg-[var(--color-area-background)]">
+                  <ColorPickerAreaThumb class="cp-thumb" />
+                </ColorPickerArea>
+                <ColorPickerSlider
+                  channel="hue"
+                  class="h-3 w-full rounded-full bg-[var(--color-slider-background)]"
+                >
+                  <ColorPickerSliderThumb class="cp-thumb" />
+                </ColorPickerSlider>
+                <ColorPickerInput
+                  :aria-label="t('强调色')"
+                  class="h-8 w-full rounded-md border border-border bg-transparent px-2 font-mono text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                />
+              </PopoverContent>
+            </Popover>
+          </ColorPicker>
         </div>
       </CollapsiblePanel>
     </Collapsible>
@@ -380,8 +423,20 @@ const paragraphOptions = numberOptions(PARAGRAPH_SPACING_OPTIONS, 'px')
         class="text-muted-foreground hover:text-foreground"
         @click="resetStyle"
       >
-        恢复默认样式
+        {{ t('恢复默认样式') }}
       </Button>
     </div>
   </div>
 </template>
+
+<style scoped>
+.cp-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25);
+  background: var(--color-picker-color);
+  translate: -50% -50%;
+}
+</style>

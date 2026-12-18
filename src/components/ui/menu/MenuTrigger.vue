@@ -12,6 +12,7 @@ const props = withDefaults(
   defineProps<{
     variant?: ButtonVariants['variant']
     size?: ButtonVariants['size']
+    plain?: boolean
     disabled?: boolean
     class?: HTMLAttributes['class']
   }>(),
@@ -20,12 +21,18 @@ const props = withDefaults(
     size: 'sm',
   },
 )
+
+const plainClass =
+  'inline-flex h-7 items-center rounded px-2 text-[13px] text-[#3f4652] outline-none transition-colors hover:bg-[#e6e9ee] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#c7cdd6] data-[open]:bg-[#e6e9ee]'
 </script>
 
 <template>
   <UiMenuTrigger v-bind="$attrs" :disabled="disabled">
     <template #render="{ props: partProps }">
-      <button v-bind="partProps" :class="cn(buttonVariants({ variant, size }), props.class)">
+      <button
+        v-bind="partProps"
+        :class="cn(plain ? plainClass : buttonVariants({ variant, size }), props.class)"
+      >
         <slot />
       </button>
     </template>

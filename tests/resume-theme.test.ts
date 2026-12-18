@@ -14,6 +14,7 @@ import {
   normalizeSectionHeadingAlign,
   normalizeSectionHeadingFont,
   normalizeSectionHeadingStyle,
+  resolveDocStyle,
   resolveTheme,
 } from '../src/lib/resume-theme'
 
@@ -45,6 +46,35 @@ describe('头部布局', () => {
     expect(normalizeHeaderStyle('right')).toBe('right')
     expect(normalizeHeaderStyle('nowhere')).toBe('center')
     expect(resolveTheme({ headerStyle: 'right' }).headerStyle).toBe('right')
+  })
+
+  it('照片位置独立于文字对齐，旧数据按原耦合关系推导', () => {
+    expect(resolveTheme({ headerStyle: 'left' }).headerPhoto).toBe('left')
+    expect(resolveTheme({ headerStyle: 'center' }).headerPhoto).toBe('top')
+    expect(resolveTheme({ headerStyle: 'right' }).headerPhoto).toBe('right')
+
+    const mixed = resolveTheme({ headerStyle: 'left', headerPhoto: 'right' })
+    expect(mixed.headerStyle).toBe('left')
+    expect(mixed.headerPhoto).toBe('right')
+
+    expect(resolveTheme({ headerPhoto: 'nowhere' as any }).headerPhoto).toBe('top')
+  })
+
+  it('信息排列单行/双列，未知值回落到单行', () => {
+    expect(resolveTheme({}).headerInfoLayout).toBe('inline')
+    expect(resolveTheme({ headerInfoLayout: 'columns' }).headerInfoLayout).toBe('columns')
+    expect(resolveTheme({ headerInfoLayout: 'grid' as any }).headerInfoLayout).toBe('inline')
+  })
+
+  it('头部三个维度都写进 CSS 变量', () => {
+    const style = resolveDocStyle({
+      headerStyle: 'right',
+      headerPhoto: 'left',
+      headerInfoLayout: 'columns',
+    })
+    expect(style['--doc-header-align']).toBe('right')
+    expect(style['--doc-header-photo']).toBe('left')
+    expect(style['--doc-info-layout']).toBe('columns')
   })
 })
 

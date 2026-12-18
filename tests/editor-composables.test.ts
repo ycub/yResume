@@ -77,7 +77,7 @@ describe('useResumeEditor', () => {
   it('addSection 把模板展开成普通容器，可删除且可撤销', () => {
     const data = ref(normalizeResume({ name: 'A' }))
     const ed = useResumeEditor(data)
-    const id = ed.addSection('certificates')
+    const id = ed.addSection('certificates')!
     const s = sectionOf(data.value, id)!
     expect(s.title).toBe('技能证书')
     expect(s.blocks.map((b) => b.kind)).toEqual(['text'])
@@ -88,18 +88,23 @@ describe('useResumeEditor', () => {
     expect(sectionOf(data.value, id)).toBeDefined()
   })
 
-  it('同名模板重复添加时标题自动编号', () => {
+  it('同名模板不能重复添加，空白区块可多份并自动编号', () => {
     const data = ref(normalizeResume({ name: 'A' }))
     const ed = useResumeEditor(data)
-    ed.addSection('campus')
-    const id2 = ed.addSection('campus')
-    expect(sectionOf(data.value, id2)!.title).toBe('在校经历 2')
+    expect(ed.addSection('campus')).toBeTruthy()
+    expect(ed.addSection('campus')).toBeNull()
+    expect(data.value.sections.filter((s) => s.title === '在校经历')).toHaveLength(1)
+
+    const blank1 = ed.addSection()!
+    const blank2 = ed.addSection()!
+    expect(sectionOf(data.value, blank1)!.title).toBe('自定义区块')
+    expect(sectionOf(data.value, blank2)!.title).toBe('自定义区块 2')
   })
 
   it('addBlock / moveBlock / removeBlock 在同一容器里混排', () => {
     const data = ref(normalizeResume({ name: 'A' }))
     const ed = useResumeEditor(data)
-    const id = ed.addSection()
+    const id = ed.addSection()!
     ed.addBlock(id, 'entry')
     ed.addBlock(id, 'entry')
     ed.addBlock(id, 'text')
@@ -122,7 +127,7 @@ describe('useResumeEditor', () => {
   it('文本块与条目正文的行可增删', () => {
     const data = ref(normalizeResume({ name: 'A' }))
     const ed = useResumeEditor(data)
-    const id = ed.addSection()
+    const id = ed.addSection()!
     ed.addBlock(id, 'text')
     const textId = sectionOfData(data.value, id).blocks[0].id
     ed.addLine(id, textId)

@@ -96,6 +96,45 @@ describe('首页搜索与排序', () => {
     w.unmount()
   })
 
+  it('批量管理用图标按钮完成全选、删除与退出', async () => {
+    const w = mountHome()
+    await flushPromises()
+
+    await w.find('button[aria-label="批量管理"]').trigger('click')
+    await nextTick()
+    const group = w.find('header [role="group"][aria-label="批量操作"]')
+    expect(group.exists()).toBe(true)
+    const groupButtons = group.findAll('button')
+    expect(groupButtons[groupButtons.length - 1]?.attributes('aria-label')).toBe('退出批量管理')
+    expect(w.find('button[aria-label="全选"]').exists()).toBe(true)
+    expect(w.find('button[aria-label="批量删除"]').attributes('disabled')).toBeDefined()
+    expect(w.text()).toContain('已选 0 份')
+    expect(w.text()).not.toContain('未选择')
+
+    await w.find('button[aria-label="全选"]').trigger('click')
+    await nextTick()
+    expect(w.find('button[aria-label="取消全选"]').exists()).toBe(true)
+    expect(w.text()).toContain('已选 3 份')
+    expect(w.find('button[aria-label="批量删除"]').attributes('disabled')).toBeUndefined()
+
+    await w.find('button[aria-label="退出批量管理"]').trigger('click')
+    await nextTick()
+    expect(w.find('[role="group"][aria-label="批量操作"]').exists()).toBe(false)
+    w.unmount()
+  })
+
+  it('批量管理可按 Escape 退出', async () => {
+    const w = mountHome()
+    await flushPromises()
+    await w.find('button[aria-label="批量管理"]').trigger('click')
+    await nextTick()
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await nextTick()
+    expect(w.find('[role="group"][aria-label="批量操作"]').exists()).toBe(false)
+    w.unmount()
+  })
+
   it('关键控件都有名称，agent 可以直接搜索', async () => {
     const w = mountHome()
     await flushPromises()
@@ -107,6 +146,7 @@ describe('首页搜索与排序', () => {
     for (const label of [
       '新建简历',
       '导入 JSON',
+      '批量管理',
       '搜索简历',
       '刷新列表',
       '打开 AI开发实习生',

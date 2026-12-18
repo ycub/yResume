@@ -1,5 +1,6 @@
-import { isMobileRuntime, isTauriRuntime } from './storage'
-import { A4W, A4H, PAGE_PAD, PAGE_CONTENT_H, computeDocSlices } from './pdf/measure'
+import { getStorageConfig, isMobileRuntime, isTauriRuntime } from './storage'
+import { t } from './i18n'
+import { A4H, PAGE_PAD, PAGE_CONTENT_H } from './pdf/measure'
 
 export type ExportKind = 'pdf' | 'png'
 
@@ -9,12 +10,6 @@ export interface ExportResult {
   bytes: Uint8Array
   path?: string
 }
-
-// 与预览分页保持一致的页内容高度（默认 16mm 边距时为 990）
-const PAGE_BREATH = A4H - 2 * PAGE_PAD - PAGE_CONTENT_H
-// A4 在 PDF 里的点尺寸（72dpi）
-const A4_PT_W = 595.28
-const A4_PT_H = 841.89
 
 /** 去掉文件系统非法字符，连续空白折叠为一个空格 */
 export function sanitizeFilenamePart(value: string): string {
@@ -42,15 +37,31 @@ function outputFilename(filename: string): string {
   return sanitizeFilenamePart(filename) || 'resume'
 }
 
-/** 桌面写入下载目录；移动端保留应用内导出目录。 */
+/** 桌面写入导出目录；移动端保留应用内导出目录。 */
 async function outputDir(): Promise<string> {
   const { join } = await import('@tauri-apps/api/path')
   if (isMobileRuntime()) {
     const { appDataDir } = await import('@tauri-apps/api/path')
-    return join(await appDataDir(), 'yResume', 'exports')
+    return join(await appDataDir(), 'exports')
   }
+  const config = await getStorageConfig()
+  if (config.exportDir) return config.exportDir
   const { downloadDir } = await import('@tauri-apps/api/path')
   return downloadDir()
+}
+
+/** 打开实际使用的导出目录：自定义目录走白名单校验，默认目录直接用系统下载夹 */
+export async function revealExportDirectory(): Promise<void> {
+  if (!isTauriRuntime()) throw new Error(t('浏览器预览无法打开导出目录'))
+  const dir = await outputDir()
+  const config = await getStorageConfig()
+  if (config.exportDir) {
+    const { invoke } = await import('@tauri-apps/api/core')
+    await invoke('reveal_data_directory', { directory: dir })
+    return
+  }
+  const { openPath } = await import('@tauri-apps/plugin-opener')
+  await openPath(dir)
 }
 
 function dataUrlToBytes(dataUrl: string): Uint8Array {
@@ -129,7 +140,7 @@ export async function waitForResumeAssets(root: HTMLElement): Promise<void> {
 async function renderClone(clone: HTMLElement, pixelRatio: number): Promise<HTMLCanvasElement> {
   const width = clone.offsetWidth
   const height = clone.offsetHeight
-  if (!width || !height) throw new Error('预览内容为空，无法导出')
+  if (!width || !height) throw new Error(t('预览内容为空，无法导出'))
   const { toCanvas } = await import('html-to-image')
   await waitForResumeAssets(clone)
   return toCanvas(clone, {
@@ -161,9 +172,35 @@ export async function exportResumePng(
   }
 }
 
+const PDF_FONT_URL = '/fonts/SourceHanSansSC-Regular.ttf'
+let pdfFontBytes: Promise<Uint8Array> | null = null
+
+function loadPdfFont(): Promise<Uint8Array> {
+  if (!pdfFontBytes) {
+    pdfFontBytes = fetch(PDF_FONT_URL)
+      .then((res) => {
+        if (!res.ok) throw new Error(t('PDF 字体加载失败：{status}', { status: res.status }))
+        return res.arrayBuffer()
+      })
+      .then((buf) => new Uint8Array(buf))
+      .catch((error) => {
+        pdfFontBytes = null
+        throw error
+      })
+  }
+  return pdfFontBytes
+}
+
+/** PDF 分页前处理：标题与后文保持同页；正文块不整体禁止拆分，避免被推到下一页留下大片空白 */
+export function preparePdfDocument(docEl: HTMLElement): void {
+  docEl.querySelectorAll('.r-section-h, .r-entry-header').forEach((heading) => {
+    if (heading instanceof HTMLElement) heading.style.setProperty('break-after', 'avoid')
+  })
+}
+
 /**
- * 光栅化 PDF：整页渲染成一张图，再按预览同一组切片裁进 A4 页并拼成 PDF。
- * 跨桌面/移动一致、离线、无需打印对话框；代价是文字不可选、不可搜索。
+ * 矢量 PDF：dompdf.js 读取离屏 DOM 布局，在 Web Worker + WASM 中生成可直接
+ * 选中/搜索文本的 PDF。中文字体显式嵌入，避免依赖系统字体导致方框字。
  */
 export async function exportResumePdf(
   sourceEl: HTMLElement,
@@ -173,42 +210,34 @@ export async function exportResumePdf(
   const clone = offscreenClone(sourceEl)
   try {
     const docEl = clone.querySelector('.resume-doc') as HTMLElement | null
-    if (!docEl) throw new Error('未找到简历内容')
+    if (!docEl) throw new Error(t('未找到简历内容'))
+    await waitForResumeAssets(clone)
     const marginPx = parseFloat(getComputedStyle(clone).paddingTop) || 0
-    const docH = docEl.offsetHeight
-    const pageContentH = Math.max(200, A4H - 2 * marginPx - PAGE_BREATH)
-    let slices = computeDocSlices(docEl, 1, docH, pageContentH, pageContentH + 10)
-    if (!slices.length) slices = [{ start: 0, end: docH }]
+    const fontBytes = await loadPdfFont()
 
-    const ratio = Math.max(2, Math.min(3, Math.round(window.devicePixelRatio || 1)))
-    const src = await renderClone(clone, ratio)
-    const { PDFDocument } = await import('pdf-lib')
-    const pdf = await PDFDocument.create()
-    const pageW = Math.round(A4W * ratio)
-    const pageH = Math.round(A4H * ratio)
+    // 标题与其后内容保持同页；正文允许按行自然跨页，避免大块内容被整体推到
+    // 下一页、在标题下留下大片空白
+    preparePdfDocument(docEl)
 
-    for (const { start, end } of slices) {
-      const canvas = document.createElement('canvas')
-      canvas.width = pageW
-      canvas.height = pageH
-      const ctx = canvas.getContext('2d')
-      if (!ctx) throw new Error('无法创建画布')
-      ctx.fillStyle = '#ffffff'
-      ctx.fillRect(0, 0, pageW, pageH)
-      // 源图顶部含 marginPx 内边距，切片坐标是正文坐标，需加上边距再缩放
-      const sy = (marginPx + start) * ratio
-      const sh = Math.max(1, (end - start) * ratio)
-      ctx.drawImage(src, 0, sy, A4W * ratio, sh, 0, marginPx * ratio, A4W * ratio, sh)
-      const img = await pdf.embedJpg(dataUrlToBytes(canvas.toDataURL('image/jpeg', 0.92)))
-      pdf.addPage([A4_PT_W, A4_PT_H]).drawImage(img, {
-        x: 0,
-        y: 0,
-        width: A4_PT_W,
-        height: A4_PT_H,
-      })
-    }
+    // 预览每页底部预留 PAGE_BREATH，dompdf 没有；把它补进下边距，
+    // 使可用高度与预览一致，避免标题被单独挤进页底导致切点漂移
+    const breath = A4H - 2 * PAGE_PAD - PAGE_CONTENT_H
+    const side = marginPx * 0.75
+    const bottom = (marginPx + breath) * 0.75
 
-    return await saveBytes(await pdf.save(), filename, 'application/pdf', options)
+    const { renderToBytes } = await import('dompdf.js')
+    const bytes = await renderToBytes(docEl, {
+      format: 'a4',
+      pagination: true,
+      marginPt: [side, side, bottom, side],
+      backgroundColor: '#ffffff',
+      compress: true,
+      // dompdf 默认页眉页脚各占 50px，会压缩正文可用高度、挤多一页并输出不需要的页码
+      pageConfig: () => null,
+      paginationRules: { keepHeadingsWithNext: true },
+      langFontConfig: [{ fontFamily: 'Source Han Sans SC', fontBytes, isDefault: true }],
+    })
+    return await saveBytes(bytes, filename, 'application/pdf', options)
   } finally {
     clone.remove()
   }

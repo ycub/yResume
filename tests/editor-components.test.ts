@@ -1,7 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 import { nextTick, ref } from 'vue'
-import { useResumeClipboard } from '../src/lib/resume-clipboard'
 import SectionForm from '../src/components/editor/SectionForm.vue'
 import SectionEditorPane from '../src/components/editor/SectionEditorPane.vue'
 import BasicsForm from '../src/components/editor/BasicsForm.vue'
@@ -23,8 +22,6 @@ import { resolveTheme } from '../src/lib/resume-theme'
 import { useResumeEditor } from '../src/composables/useResumeEditor'
 
 vi.mock('@ui-sdk/vue/toast', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
-
-beforeEach(() => useResumeClipboard().clear())
 
 describe('SectionForm', () => {
   it('entrylist 按位置提供三个独立输入框', () => {
@@ -137,8 +134,8 @@ describe('SectionForm', () => {
     expect(w.text()).toContain('项目块')
     const placeholders = w.findAll('input, textarea').map((n) => n.attributes('placeholder'))
     expect(placeholders).toContain('项目名称（如 XX 简历生成器）')
-    expect(placeholders).toContain('显示在标题中间，如 独立开发 / 前端负责人')
-    expect(placeholders).toContain('显示在标题下方，如 Vue 3 + TypeScript + Vite')
+    expect(placeholders).toContain('显示在标题中间')
+    expect(placeholders).toContain('显示在标题下方')
     expect(placeholders.some((p) => p?.startsWith('项目描述与要点'))).toBe(true)
     w.unmount()
   })
@@ -486,6 +483,36 @@ describe('BasicsForm', () => {
     expect(data.value.photo).toBe(photo)
   })
 
+  it('头部布局拆成文字对齐、照片位置、信息排列三个独立设置', async () => {
+    const data = ref(normalizeResume({ name: 'A' }))
+    const editor = useResumeEditor(data)
+    const w = mount(BasicsForm, { props: { data: data.value, editor } })
+
+    const photoButtons = w.find('[role="group"][aria-label="照片位置"]').findAll('button')
+    expect(photoButtons.map((b) => b.attributes('aria-label'))).toEqual([
+      '照片位置：左',
+      '照片位置：上',
+      '照片位置：右',
+    ])
+    await photoButtons[2].trigger('click')
+    expect(data.value.theme.headerPhoto).toBe('right')
+    expect(data.value.theme.headerStyle).toBeUndefined()
+
+    const infoButtons = w.find('[role="group"][aria-label="信息排列"]').findAll('button')
+    expect(infoButtons.map((b) => b.attributes('aria-label'))).toEqual([
+      '信息排列：单行',
+      '信息排列：双列',
+    ])
+    await infoButtons[1].trigger('click')
+    expect(data.value.theme.headerInfoLayout).toBe('columns')
+
+    const alignButtons = w.find('[role="group"][aria-label="文字对齐"]').findAll('button')
+    await alignButtons[0].trigger('click')
+    expect(data.value.theme.headerStyle).toBe('left')
+    expect(data.value.theme.headerPhoto).toBe('right')
+    w.unmount()
+  })
+
   it('添加信息写入 infos 并可撤销', async () => {
     const data = ref(normalizeResume({ name: 'A' }))
     const editor = useResumeEditor(data)
@@ -700,7 +727,7 @@ describe('OutlinePanel', () => {
     w.unmount()
   })
 
-  it('添加区块面板列出全部常用区块，删掉的默认区块也能重新添加', async () => {
+  it('添加区块面板只列出尚未添加的区块，删掉的默认区块可重新添加', async () => {
     const data = normalizeResume({ name: 'A' })
     const editor = { reorderSections: vi.fn(), toggleSection: vi.fn() }
     const w = mount(OutlinePanel, {
@@ -713,12 +740,13 @@ describe('OutlinePanel', () => {
     const options = Array.from(current.querySelectorAll('[data-slot="add-option"]')).map((el) =>
       (el.textContent || '').trim(),
     )
-    expect(options).toHaveLength(ADDABLE_SECTION_TEMPLATES.length)
-    // 默认区块也在列表里：删掉教育经历 / 荣誉奖项后可以重新添加
-    expect(options).toContain('教育经历')
-    expect(options).toContain('荣誉奖项')
-    expect(options).toContain('专业技能')
+    // 默认五个区块已在简历里，不再出现在菜单；只剩六个常用区块
+    expect(options).toHaveLength(ADDABLE_SECTION_TEMPLATES.length - data.sections.length)
+    expect(options).not.toContain('教育经历')
+    expect(options).not.toContain('专业技能')
+    expect(options).not.toContain('项目经历')
     expect(options).toContain('实习经历')
+    expect(options).toContain('在校经历')
     expect(options).not.toContain('开源贡献')
     expect(options).not.toContain('主修课程')
     expect(current.textContent).not.toContain('标准区块')
@@ -732,6 +760,22 @@ describe('OutlinePanel', () => {
     const scroller = current.querySelector('[data-slot="add-scroll"]')!
     expect(scroller.contains(fallback)).toBe(false)
     expect(scroller.className).toContain('overflow-y-auto')
+    w.unmount()
+  })
+
+  it('删掉默认区块后，同一模板重新出现在添加菜单里', async () => {
+    const data = normalizeResume({ name: 'A' })
+    data.sections = data.sections.filter((s) => s.id !== 'education')
+    const editor = { reorderSections: vi.fn(), toggleSection: vi.fn() }
+    const w = mount(OutlinePanel, {
+      props: { data, editor, active: 'basics' },
+      attachTo: document.body,
+    })
+    await openAddPicker(w)
+    const options = Array.from(addPopover()!.querySelectorAll('[data-slot="add-option"]')).map(
+      (el) => (el.textContent || '').trim(),
+    )
+    expect(options).toContain('教育经历')
     w.unmount()
   })
 })
@@ -1340,6 +1384,27 @@ describe('EditorToolbar 文件名', () => {
     w.unmount()
   })
 
+  it('主页用图标按钮并发出 home', async () => {
+    const w = mount(EditorToolbar, {
+      props: {
+        fileName: '简历A',
+        rename: vi.fn(async () => true),
+        statusText: '就绪',
+        statusTone: 'ok' as const,
+        canUndo: false,
+        canRedo: false,
+        canRevert: false,
+      },
+      global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } },
+    })
+    const home = w.find('button[aria-label="返回主页"]')
+    expect(home.exists()).toBe(true)
+    expect(home.text()).toBe('')
+    await home.trigger('click')
+    expect(w.emitted('home')).toHaveLength(1)
+    w.unmount()
+  })
+
   it('重做按钮按 canRedo 启用并发出 redo', async () => {
     const mountToolbar = (canRedo: boolean) =>
       mount(EditorToolbar, {
@@ -1412,90 +1477,24 @@ describe('布局与样式面板', () => {
     expect(trigger.attributes('aria-expanded')).toBe('true')
     w.unmount()
   })
-})
 
-describe('跨简历复制', () => {
-  it('块复制到另一份简历时重建 id，且可撤销', () => {
-    const a = ref(normalizeResume({ name: 'A', skills: ['Vue'] }))
-    const b = ref(normalizeResume({ name: 'B' }))
-    const ea = useResumeEditor(a, { name: () => 'A' })
-    const eb = useResumeEditor(b, { name: () => 'B' })
-    const source = a.value.sections.find((s) => s.id === 'skills')!.blocks[0]
-    expect(ea.copyBlock('skills', source.id)).toBe(true)
-
-    const pastedId = eb.pasteBlock('skills')!
-    const target = b.value.sections.find((s) => s.id === 'skills')!
-    const pasted = target.blocks[target.blocks.length - 1]
-    expect(pasted.id).toBe(pastedId)
-    expect(pasted.id).not.toBe(source.id)
-    expect(pasted).toMatchObject({ kind: 'text', lines: ['Vue'] })
-
-    eb.undo()
-    expect(b.value.sections.find((s) => s.id === 'skills')!.blocks).toHaveLength(1)
-  })
-
-  it('区块复制后标题自动去重，块 id 全部重建', () => {
-    const a = ref(normalizeResume({ name: 'A', skills: ['Vue'] }))
-    const b = ref(normalizeResume({ name: 'B' }))
-    const ea = useResumeEditor(a)
-    const eb = useResumeEditor(b)
-    const source = a.value.sections.find((s) => s.id === 'skills')!
-    expect(ea.copySection('skills')).toBe(true)
-
-    const pastedId = eb.pasteSection()!
-    const pasted = b.value.sections.find((s) => s.id === pastedId)!
-    expect(pasted.title).toBe('专业技能 2')
-    expect(pasted.blocks).toHaveLength(1)
-    expect(pasted.blocks[0].id).not.toBe(source.blocks[0].id)
-    expect(pasted.blocks[0]).toMatchObject({ kind: 'text', lines: ['Vue'] })
-
-    eb.undo()
-    expect(b.value.sections.some((s) => s.id === pastedId)).toBe(false)
-  })
-
-  it('块操作区提供复制，添加块菜单出现带来源的粘贴项', async () => {
-    const a = ref(normalizeResume({ name: 'A', skills: ['Vue'] }))
-    const b = ref(normalizeResume({ name: 'B' }))
-    const ea = useResumeEditor(a, { name: () => '简历A' })
-    const eb = useResumeEditor(b, { name: () => '简历B' })
-    const source = a.value.sections.find((s) => s.id === 'skills')!.blocks[0]
-    ea.copyBlock('skills', source.id)
-
-    const w = mount(SectionForm, {
-      props: { data: b.value, sectionId: 'skills', editor: eb },
-      attachTo: document.body,
-    })
-    expect(w.find('button[aria-label="复制块"]').exists()).toBe(true)
-    await openAddPicker(w)
-    const option = addOption('粘贴块：文本块（来自 简历A）')
-    expect(option).toBeTruthy()
-    option!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+  it('自定义强调色打开取色器，含颜色输入与滑杆', async () => {
+    const { w } = mountPanel()
+    const trigger = w.findAll('button').find((b) => b.text().includes('自定义强调色'))!
+    expect(trigger, '缺少自定义强调色入口').toBeTruthy()
+    await trigger.trigger('click')
     await nextTick()
-    expect(b.value.sections.find((s) => s.id === 'skills')!.blocks).toHaveLength(2)
+    expect(w.find('input[aria-label="强调色"]').exists()).toBe(true)
+    expect(w.findAll('[role="slider"]').length).toBeGreaterThanOrEqual(2)
     w.unmount()
   })
 
-  it('区块列表提供复制，添加区块菜单可粘贴并选中新区块', async () => {
-    const a = ref(normalizeResume({ name: 'A', skills: ['Vue'] }))
-    const b = ref(normalizeResume({ name: 'B' }))
-    const ea = useResumeEditor(a)
-    const eb = useResumeEditor(b)
-    ea.copySection('skills')
-
-    const w = mount(OutlinePanel, {
-      props: { data: b.value, editor: eb, active: 'basics' },
-      attachTo: document.body,
-    })
-    expect(w.find('button[aria-label="复制 专业技能"]').exists()).toBe(true)
-    await openAddPicker(w)
-    const option = addOption('粘贴区块：专业技能（1 个块）')
-    expect(option).toBeTruthy()
-    option!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    await nextTick()
-    const pasted = b.value.sections.find((s) => s.title === '专业技能 2')!
-    expect(pasted).toBeTruthy()
-    const selects = w.emitted('select') ?? []
-    expect(selects[selects.length - 1]).toEqual([pasted.id])
+  it('自定义强调色触发器建立定位上下文，隐藏标签不撑高页面', () => {
+    const { w } = mountPanel()
+    const trigger = w.findAll('button').find((b) => b.text().includes('自定义强调色'))!
+    expect(trigger.classes()).toContain('relative')
+    const label = trigger.find('.sr-only')
+    expect(label.exists()).toBe(true)
     w.unmount()
   })
 })

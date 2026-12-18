@@ -15,6 +15,7 @@ import { flushActiveAutosave } from '~/composables/useAutosave'
 import { deleteResume, type ResumeMeta } from '~/lib/resume-repo'
 import { clearSuppressedSaves, suppressSaves } from '~/lib/save-suppression'
 import { useResumeTabs } from '~/composables/useResumeTabs'
+import { t } from '~/lib/i18n'
 
 const props = defineProps<{
   open: boolean
@@ -32,11 +33,13 @@ const items = computed(() =>
   props.targets?.length ? props.targets : props.target ? [props.target] : [],
 )
 const batch = computed(() => items.value.length > 1)
-const title = computed(() => (batch.value ? `删除 ${items.value.length} 份简历` : '删除简历'))
+const title = computed(() =>
+  batch.value ? t('删除 {n} 份简历', { n: items.value.length }) : t('删除简历'),
+)
 const description = computed(() =>
   batch.value
-    ? `删除选中的 ${items.value.length} 份简历？此操作不可恢复（可先导出备份）。`
-    : `删除「${props.target?.id}」？此操作不可恢复（可先导出备份）。`,
+    ? t('删除选中的 {n} 份简历？此操作不可恢复（可先导出备份）。', { n: items.value.length })
+    : t('删除「{name}」？此操作不可恢复（可先导出备份）。', { name: props.target?.id ?? '' }),
 )
 
 async function submit() {
@@ -49,7 +52,7 @@ async function submit() {
     await flushActiveAutosave()
   } catch (e) {
     deleting.value = false
-    toast.error(e instanceof Error ? e.message : '保存失败，请重试后再删除')
+    toast.error(e instanceof Error ? e.message : t('保存失败，请重试后再删除'))
     return
   }
   suppressSaves(ids)
@@ -65,10 +68,16 @@ async function submit() {
     }
     if (deleted) emit('deleted')
     if (failed.length) {
-      toast.error(`删除失败 ${failed.length} 份，已删除 ${deleted} 份`)
+      toast.error(
+        t('删除失败 {failed} 份，已删除 {deleted} 份', { failed: failed.length, deleted }),
+      )
       if (!deleted) return
     } else {
-      toast.success(batch.value ? `已删除 ${deleted} 份简历` : `已删除「${items.value[0].id}」`)
+      toast.success(
+        batch.value
+          ? t('已删除 {n} 份简历', { n: deleted })
+          : t('已删除「{name}」', { name: items.value[0].id }),
+      )
     }
     emit('update:open', false)
   } finally {
@@ -86,9 +95,9 @@ async function submit() {
         <AlertDialogDescription>{{ description }}</AlertDialogDescription>
       </AlertDialogHeader>
       <AlertDialogFooter>
-        <AlertDialogCancel :disabled="deleting">取消</AlertDialogCancel>
+        <AlertDialogCancel :disabled="deleting">{{ t('取消') }}</AlertDialogCancel>
         <Button variant="destructive" :disabled="deleting || !items.length" @click="submit">
-          删除
+          {{ t('删除') }}
         </Button>
       </AlertDialogFooter>
     </AlertDialogContent>

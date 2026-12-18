@@ -141,42 +141,42 @@ export const ENTRY_FIELDS: FieldDef[] = [
     key: 'metaCenter',
     label: '中间内容',
     type: 'text',
-    placeholder: '显示在标题中间，如 职位 / 专业',
+    placeholder: '显示在标题中间',
   },
   {
     key: 'metaRight',
     label: '右侧内容',
     type: 'text',
-    placeholder: '显示在标题右侧，如 时间 / 状态',
+    placeholder: '显示在标题右侧',
   },
   {
     key: 'metaBelow',
     label: '下方内容',
     type: 'text',
-    placeholder: '显示在标题下方，如 补充说明',
+    placeholder: '显示在标题下方',
   },
 ]
 
-/** 项目块沿用条目块的四个位置，只把提示文字换成项目语义 */
+/** 项目块沿用条目块的四个位置，只把标题本身换成项目语义；中间/右侧/下方只描述位置 */
 export const PROJECT_FIELDS: FieldDef[] = [
   { key: 'unit', label: '项目名称', type: 'text', placeholder: '项目名称（如 XX 简历生成器）' },
   {
     key: 'metaCenter',
-    label: '担任角色',
+    label: '中间内容',
     type: 'text',
-    placeholder: '显示在标题中间，如 独立开发 / 前端负责人',
+    placeholder: '显示在标题中间',
   },
   {
     key: 'metaRight',
-    label: '时间',
+    label: '右侧内容',
     type: 'text',
-    placeholder: '显示在标题右侧，如 2025-03 ~ 2025-06',
+    placeholder: '显示在标题右侧',
   },
   {
     key: 'metaBelow',
-    label: '技术栈',
+    label: '下方内容',
     type: 'text',
-    placeholder: '显示在标题下方，如 Vue 3 + TypeScript + Vite',
+    placeholder: '显示在标题下方',
   },
 ]
 
@@ -339,6 +339,38 @@ export function createSection(templateId?: string): ResumeSection {
   return t
     ? sectionFromTemplate(t, newId('sec'))
     : { id: newId('sec'), title: '自定义区块', hidden: false, blocks: [] }
+}
+
+/** 同一份简历里区块标题唯一：判断 title 是否已被其它区块占用 */
+export function sectionTitleTaken(
+  sections: ResumeSection[],
+  title: string,
+  exceptId?: string,
+): boolean {
+  return sections.some((s) => s.id !== exceptId && s.title === title)
+}
+
+/** 重复标题按序号区分：自定义区块、自定义区块 2…… */
+export function uniqueSectionTitle(sections: ResumeSection[], base: string): string {
+  let title = base
+  let n = 2
+  while (sectionTitleTaken(sections, title)) title = `${base} ${n++}`
+  return title
+}
+
+/** 外部数据（MCP 写入 / 手改 JSON）可能带重名区块，读入时按序号区分 */
+function dedupeSectionTitles(sections: ResumeSection[]): ResumeSection[] {
+  const used = new Set<string>()
+  for (const section of sections) {
+    if (used.has(section.title)) {
+      let title = section.title
+      let n = 2
+      while (used.has(title)) title = `${section.title} ${n++}`
+      section.title = title
+    }
+    used.add(section.title)
+  }
+  return sections
 }
 
 export function emptyResume(): ResumeData {
@@ -661,7 +693,7 @@ export function normalizeInfoHref(raw: string): string {
   if (/^(https?:\/\/|mailto:|tel:|ftp:|\/\/)/i.test(s)) return s
   if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s)) return `mailto:${s}`
   if (/^\+?[\d\s()-]{7,}$/.test(s)) return `tel:${s.replace(/\s/g, '')}`
-  // 以字母/数字开头的域名或网址（github.com/ynz），补 https；相对路径不在此列
+  // 以字母/数字开头的域名或网址（github.com/ycub），补 https；相对路径不在此列
   if (/^[a-z0-9][^\s:/]*\.[^\s]+$/i.test(s) && !s.includes(':')) return `https://${s}`
   return ''
 }
@@ -765,9 +797,11 @@ export function normalizeResume(raw: any): ResumeData {
   if (str(raw?.workStart) && !hasWorkYearsItem) {
     migratedInfos.push({ label: WORK_YEARS_LABEL, value: str(raw.workStart), kind: 'text' })
   }
-  const sections = Array.isArray(raw?.sections)
-    ? normalizeSections(raw.sections, legacyThemeLayout)
-    : legacySections(raw, legacyThemeLayout)
+  const sections = dedupeSectionTitles(
+    Array.isArray(raw?.sections)
+      ? normalizeSections(raw.sections, legacyThemeLayout)
+      : legacySections(raw, legacyThemeLayout),
+  )
   // 旧「两栏」模板把教育经历放左栏，迁移时保持原样
   if (theme.layout === 'columns' && migrated.layout === 'columns') {
     const education = sections.find((s) => s.id === 'education')

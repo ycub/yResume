@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/dialog'
 import { createResume, resumeFileNameError, type ResumeMeta } from '~/lib/resume-repo'
 import { RESUME_PRESETS, presetById, type ResumePreset } from '~/lib/resume-presets'
+import { t } from '~/lib/i18n'
 
 const props = defineProps<{ open: boolean; from: ResumeMeta | null }>()
 const emit = defineEmits<{
@@ -60,11 +61,15 @@ async function submit() {
     })
     emit('update:open', false)
     if (!props.from && preset.value !== 'blank') {
-      toast.success(`已套用「${presetById(preset.value).label}」模板，示例文案记得替换`)
+      toast.success(
+        t('已套用「{preset}」模板，示例文案记得替换', {
+          preset: t(presetById(preset.value).label),
+        }),
+      )
     }
     emit('created', id)
   } catch (e: any) {
-    toast.error(e?.message || '创建失败')
+    toast.error(e?.message || t('创建失败'))
   } finally {
     busy.value = false
   }
@@ -75,23 +80,27 @@ async function submit() {
   <Dialog :open="open" @update:open="(v: boolean) => emit('update:open', v)">
     <DialogContent class="sm:max-w-lg">
       <DialogHeader
-        ><DialogTitle>{{ from ? `复制「${from.id}」` : '新建简历' }}</DialogTitle>
+        ><DialogTitle>{{
+          from ? t('复制「{name}」', { name: from.id }) : t('新建简历')
+        }}</DialogTitle>
         <DialogDescription>{{
           from
-            ? '会连同内容和版式一起复制，随时可以改。'
-            : '文件名用于标识简历，也作为导出文件的名称；内容可以稍后再改。'
+            ? t('会连同内容和版式一起复制，随时可以改。')
+            : t('文件名用于标识简历，也作为导出文件的名称；内容可以稍后再改。')
         }}</DialogDescription></DialogHeader
       >
       <div class="grid gap-3 py-2">
         <Field>
-          <FieldLabel class="text-xs font-normal text-muted-foreground">文件名</FieldLabel>
-          <Input v-model="name" placeholder="如：前端-张三" @keydown.enter="onEnter" />
+          <FieldLabel class="text-xs font-normal text-muted-foreground">{{
+            t('文件名')
+          }}</FieldLabel>
+          <Input v-model="name" :placeholder="t('如：前端-张三')" @keydown.enter="onEnter" />
         </Field>
 
         <template v-if="!from">
           <div class="grid gap-1">
-            <span class="text-xs font-normal text-muted-foreground">起始内容</span>
-            <div class="grid grid-cols-2 gap-2 pt-0.5" role="group" aria-label="起始内容">
+            <span class="text-xs font-normal text-muted-foreground">{{ t('起始内容') }}</span>
+            <div class="grid grid-cols-2 gap-2 pt-0.5" role="group" :aria-label="t('起始内容')">
               <button
                 v-for="p in RESUME_PRESETS"
                 :key="p.id"
@@ -105,9 +114,9 @@ async function submit() {
                 :aria-pressed="preset === p.id"
                 @click="choosePreset(p)"
               >
-                <span class="block text-sm text-[#111827]">{{ p.label }}</span>
+                <span class="block text-sm text-[#111827]">{{ t(p.label) }}</span>
                 <span class="mt-0.5 block text-[11px] leading-snug text-[#6b7280]">{{
-                  p.hint
+                  t(p.hint)
                 }}</span>
               </button>
             </div>
@@ -115,8 +124,8 @@ async function submit() {
         </template>
       </div>
       <DialogFooter
-        ><Button variant="outline" @click="emit('update:open', false)">取消</Button
-        ><Button :disabled="busy" @click="submit">创建并进入编辑</Button></DialogFooter
+        ><Button variant="outline" @click="emit('update:open', false)">{{ t('取消') }}</Button
+        ><Button :disabled="busy" @click="submit">{{ t('创建并进入编辑') }}</Button></DialogFooter
       >
     </DialogContent>
   </Dialog>

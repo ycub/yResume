@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Copy, GripVertical, Trash2 } from '@lucide/vue'
+import { GripVertical, Trash2 } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { toast } from '~/lib/toast'
 import { useSortable } from '@vueuse/integrations/useSortable'
@@ -12,7 +12,7 @@ import {
   type ResumeData,
   type SectionTemplate,
 } from '../../lib/resume-model'
-import { useResumeClipboard } from '../../lib/resume-clipboard'
+import { t } from '~/lib/i18n'
 import AddPicker from './AddPicker.vue'
 
 type PanelId = string
@@ -50,9 +50,11 @@ watch(
   { deep: true },
 )
 
-function addTemplate(t: SectionTemplate) {
-  const id = props.editor.addSection(t.id)
+function addTemplate(template: SectionTemplate) {
+  const id = props.editor.addSection(template.id)
   if (id) emit('select', id)
+  else
+    toast.error(t('已有「{name}」区块，同一份简历里每个区块只能有一个', { name: template.title }))
 }
 function addBlank() {
   const id = props.editor.addSection()
@@ -72,34 +74,22 @@ function removeSection(id: string) {
   props.editor.removeSection(id)
   if (props.active === id) emit('select', 'basics')
 }
-function copySection(id: string) {
-  if (props.editor.copySection(id)) toast.success('已复制区块')
-}
-
-const { clipboard } = useResumeClipboard()
+// 同一份简历每个区块只允许一个：已存在的模板区块不再出现在添加菜单里
 const sectionItems = computed(() => {
-  const items = ADDABLE_SECTION_TEMPLATES.map((t) => ({ key: t.id, label: t.label }))
-  const entry = clipboard.value
-  if (entry?.kind === 'section') {
-    const count = (entry.payload as { blocks?: unknown[] }).blocks?.length ?? 0
-    items.unshift({
-      key: 'paste',
-      label: `粘贴区块：${entry.label}（${count} 个块）`,
-    })
-  }
-  return items
+  const titles = new Set(props.data.sections.map((s) => s.title))
+  return ADDABLE_SECTION_TEMPLATES.filter((template) => !titles.has(template.title)).map(
+    (template) => ({
+      key: template.id,
+      label: template.label,
+    }),
+  )
 })
 
 function addItem(key: string) {
-  if (key === 'paste') {
-    const id = props.editor.pasteSection()
-    if (id) emit('select', id)
-    return
-  }
-  addTemplate(SECTION_TEMPLATES.find((t) => t.id === key)!)
+  addTemplate(SECTION_TEMPLATES.find((template) => template.id === key)!)
 }
 const isHidden = (id: string) => sectionOf(props.data, id)?.hidden === true
-const titleOf = (id: string) => sectionOf(props.data, id)?.title || '自定义区块'
+const titleOf = (id: string) => sectionOf(props.data, id)?.title || t('自定义区块')
 
 // 供测试断言拖拽→回写链路（不改变运行时行为）
 defineExpose({ order })
@@ -107,7 +97,7 @@ defineExpose({ order })
 
 <template>
   <div>
-    <h2 class="mb-2 text-sm font-semibold">区块</h2>
+    <h2 class="mb-2 text-sm font-semibold">{{ t('区块') }}</h2>
     <button
       type="button"
       class="-mx-2 flex min-h-11 w-[calc(100%+1rem)] max-w-full cursor-pointer items-center gap-2 border-b border-border px-2 py-2 text-left transition-colors hover:bg-accent/60"
@@ -115,7 +105,7 @@ defineExpose({ order })
       :aria-current="active === 'basics' ? 'true' : undefined"
       @click="emit('select', 'basics')"
     >
-      <span class="flex-1 text-sm">基本信息</span>
+      <span class="flex-1 text-sm">{{ t('基本信息') }}</span>
     </button>
     <ul ref="listEl" class="divide-y divide-border">
       <li
@@ -131,8 +121,8 @@ defineExpose({ order })
           variant="ghost"
           size="icon-sm"
           class="drag-handle size-8 shrink-0 cursor-grab text-muted-foreground/70 hover:bg-accent hover:text-foreground active:cursor-grabbing pointer-coarse:size-11"
-          :aria-label="`拖动 ${titleOf(sid)} 排序`"
-          :title="`拖动或用上下方向键调整 ${titleOf(sid)} 顺序`"
+          :aria-label="t('拖动 {name} 排序', { name: titleOf(sid) })"
+          :title="t('拖动或用上下方向键调整 {name} 顺序', { name: titleOf(sid) })"
           @keydown.up.prevent="moveSection(sid, -1)"
           @keydown.down.prevent="moveSection(sid, 1)"
         >
@@ -149,24 +139,15 @@ defineExpose({ order })
         </button>
         <Switch
           :model-value="!isHidden(sid)"
-          :aria-label="`${titleOf(sid)} 显示开关`"
+          :aria-label="t('{name} 显示开关', { name: titleOf(sid) })"
           @update:model-value="(v: boolean) => editor.toggleSection(sid, v)"
         />
         <Button
           variant="ghost"
           size="icon-xs"
-          class="size-8 text-muted-foreground"
-          :title="`复制 ${titleOf(sid)}`"
-          :aria-label="`复制 ${titleOf(sid)}`"
-          @click.stop="copySection(sid)"
-          ><Copy
-        /></Button>
-        <Button
-          variant="ghost"
-          size="icon-xs"
           class="size-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-          title="删除区块"
-          :aria-label="`删除 ${titleOf(sid)}`"
+          :title="t('删除区块')"
+          :aria-label="t('删除 {name}', { name: titleOf(sid) })"
           @click.stop="removeSection(sid)"
           ><Trash2
         /></Button>
@@ -174,9 +155,9 @@ defineExpose({ order })
     </ul>
     <AddPicker
       class="mt-2"
-      label="添加区块"
+      :label="t('添加区块')"
       :items="sectionItems"
-      fallback="空白区块"
+      :fallback="t('空白区块')"
       @select="addItem"
       @fallback="addBlank"
     />

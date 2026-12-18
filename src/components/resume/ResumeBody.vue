@@ -13,12 +13,14 @@ const isColumns = computed(() => resolved.value.layout === 'columns')
 const leftSections = computed(() => sections.value.filter((s) => sectionColumn(s) === 'left'))
 const rightSections = computed(() => sections.value.filter((s) => sectionColumn(s) === 'right'))
 const headerClass = computed(() => {
-  const style = resolved.value.headerStyle
-  return style === 'left'
-    ? 'tpl-left-header'
-    : style === 'right'
-      ? 'tpl-right-header'
-      : 'tpl-classic'
+  const { headerStyle, headerPhoto, headerInfoLayout } = resolved.value
+  const align =
+    headerStyle === 'left'
+      ? 'tpl-left-header'
+      : headerStyle === 'right'
+        ? 'tpl-right-header'
+        : 'tpl-classic'
+  return [align, `photo-${headerPhoto}`, `info-${headerInfoLayout}`]
 })
 </script>
 
