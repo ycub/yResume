@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { flushPromises, mount } from '@vue/test-utils'
 import SettingsDrawer from '../src/components/settings/SettingsDrawer.vue'
+import { setLocale } from '../src/lib/i18n'
 
 const storage = vi.hoisted(() => ({
   config: {
@@ -70,6 +71,7 @@ describe('设置侧边栏', () => {
       configurable: true,
     })
   })
+  afterEach(() => setLocale('zh'))
 
   it('以右侧抽屉呈现，含 MCP、数据目录与导出目录', async () => {
     const w = mountDrawer()
@@ -83,7 +85,6 @@ describe('设置侧边栏', () => {
     expect(text).toContain('MCP 服务')
     expect(text).toContain('数据目录')
     expect(text).toContain('导出目录')
-    expect(document.querySelector('select[aria-label="界面语言"]')).toBeNull()
     w.unmount()
   })
 
@@ -122,6 +123,25 @@ describe('设置侧边栏', () => {
     expect(document.querySelector('input[aria-label="MCP 端口"]')).toBeTruthy()
     expect(document.querySelector('select[aria-label="MCP 客户端"]')).toBeTruthy()
     expect(document.querySelector('button[aria-label="复制配置"]')).toBeTruthy()
+    w.unmount()
+  })
+
+  it('切换为 English 后侧栏文案变为英文', async () => {
+    const w = mountDrawer()
+    await flushPromises()
+
+    const select = document.querySelector('select[aria-label="界面语言"]') as HTMLSelectElement
+    select.value = 'en'
+    select.dispatchEvent(new Event('change'))
+    await flushPromises()
+
+    const text = document.body.textContent ?? ''
+    expect(document.documentElement.lang).toBe('en')
+    expect(text).toContain('Language')
+    expect(text).toContain('MCP server')
+    expect(text).toContain('Storage')
+    expect(text).toContain('Data folder')
+    expect(text).not.toContain('数据目录')
     w.unmount()
   })
 })

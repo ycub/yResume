@@ -36,7 +36,7 @@ import {
   updateStorageConfig,
 } from '~/lib/storage'
 import { setDataDirectory } from '~/lib/resume-repo'
-import { t } from '~/lib/i18n'
+import { LOCALES, currentLocale, setLocale, t, type Locale } from '~/lib/i18n'
 
 const props = defineProps<{ open: boolean }>()
 const emit = defineEmits<{
@@ -84,12 +84,21 @@ watch(
   { immediate: true },
 )
 
+async function chooseLocale(next: Locale) {
+  setLocale(next)
+  try {
+    await updateStorageConfig({ locale: next })
+  } catch {
+    toast.error(t('保存语言设置失败'))
+  }
+}
+
 async function refreshMcp() {
   try {
     status.value = await getMcpStatus()
     portDraft.value = String(status.value.port)
   } catch (error: any) {
-    toast.error(error?.message || '读取 MCP 状态失败')
+    toast.error(error?.message || t('读取 MCP 状态失败'))
   }
 }
 
@@ -98,9 +107,9 @@ async function changeEnabled(value: boolean) {
   try {
     status.value = await setMcpEnabled(value)
     portDraft.value = String(status.value.port)
-    toast.success(value ? 'MCP 服务器已启动' : 'MCP 服务器已停止')
+    toast.success(value ? t('MCP 服务器已启动') : t('MCP 服务器已停止'))
   } catch (error: any) {
-    toast.error(error?.message || '切换 MCP 服务器失败')
+    toast.error(error?.message || t('切换 MCP 服务器失败'))
     await refreshMcp()
   } finally {
     busy.value = false
@@ -110,16 +119,16 @@ async function changeEnabled(value: boolean) {
 async function applyPort() {
   const port = Number(portDraft.value)
   if (!Number.isInteger(port) || port < 1024 || port > 65535) {
-    toast.error('端口需在 1024 到 65535 之间')
+    toast.error(t('端口需在 1024 到 65535 之间'))
     return
   }
   busy.value = true
   try {
     status.value = await setMcpPort(port)
     portDraft.value = String(status.value.port)
-    toast.success('端口已保存')
+    toast.success(t('端口已保存'))
   } catch (error: any) {
-    toast.error(error?.message || '修改端口失败')
+    toast.error(error?.message || t('修改端口失败'))
     await refreshMcp()
   } finally {
     busy.value = false
@@ -129,9 +138,9 @@ async function applyPort() {
 async function copyConfig() {
   try {
     await navigator.clipboard.writeText(configText.value)
-    toast.success('已复制 MCP 配置')
+    toast.success(t('已复制 MCP 配置'))
   } catch {
-    toast.error('复制失败，请手动选择文本复制')
+    toast.error(t('复制失败，请手动选择文本复制'))
   }
 }
 
@@ -143,13 +152,13 @@ async function chooseDataDir() {
 async function revealDataDir() {
   const target = dataDir.value.trim()
   if (!target) {
-    toast.error('目录不能为空')
+    toast.error(t('目录不能为空'))
     return
   }
   try {
     await openDirectory(target)
   } catch (e: any) {
-    toast.error(e?.message || '打开目录失败')
+    toast.error(e?.message || t('打开目录失败'))
   }
 }
 
@@ -164,14 +173,14 @@ async function revealExportDir() {
   try {
     await openDirectory(target)
   } catch (e: any) {
-    toast.error(e?.message || '打开目录失败')
+    toast.error(e?.message || t('打开目录失败'))
   }
 }
 
 async function saveStorage() {
   const nextDataDir = dataDir.value.trim()
   if (!nextDataDir) {
-    toast.error('数据目录不能为空')
+    toast.error(t('数据目录不能为空'))
     return
   }
   const nextExportDir = exportDir.value.trim()
@@ -180,10 +189,10 @@ async function saveStorage() {
     if (nextExportDir) await allowDataDirectory(nextExportDir)
     await updateStorageConfig({ exportDir: nextExportDir })
     await setDataDirectory(nextDataDir)
-    toast.success('存储设置已保存')
+    toast.success(t('存储设置已保存'))
     emit('saved', { dataDirChanged: nextDataDir !== savedDataDir.value })
   } catch (e: any) {
-    toast.error(e?.message || '保存存储设置失败')
+    toast.error(e?.message || t('保存存储设置失败'))
   } finally {
     busy.value = false
   }
@@ -210,7 +219,7 @@ async function saveStorage() {
         <div>
           <DrawerTitle class="text-base font-semibold text-[#172033]">{{ t('设置') }}</DrawerTitle>
           <DrawerDescription class="mt-0.5 text-xs text-muted-foreground">
-            {{ t('MCP 服务与存储目录') }}
+            {{ t('语言、MCP 服务与存储目录') }}
           </DrawerDescription>
         </div>
         <DrawerClose
@@ -223,15 +232,25 @@ async function saveStorage() {
 
       <div class="min-h-0 flex-1 space-y-6 overflow-y-auto px-4 py-4">
         <section class="space-y-3">
+          <h3 class="text-sm font-medium text-[#172033]">{{ t('语言') }}</h3>
+          <NativeSelect
+            :model-value="currentLocale"
+            :options="LOCALES"
+            :aria-label="t('界面语言')"
+            @update:model-value="(value: Locale) => chooseLocale(value)"
+          />
+        </section>
+
+        <section class="space-y-3 border-t border-border pt-5">
           <h3 class="text-sm font-medium text-[#172033]">{{ t('MCP 服务') }}</h3>
           <div class="flex items-center gap-3 rounded-lg border border-border px-3 py-2.5">
-            <Switch v-model="enabled" aria-label="启用 MCP 服务器" :disabled="busy" />
+            <Switch v-model="enabled" :aria-label="t('启用 MCP 服务器')" :disabled="busy" />
             <div class="min-w-0 flex-1">
-              <p class="text-sm text-[#172033]">启用 MCP 服务器</p>
+              <p class="text-sm text-[#172033]">{{ t('启用 MCP 服务器') }}</p>
               <p class="mt-0.5 text-xs text-muted-foreground">
-                <span v-if="status.running">运行中</span>
-                <span v-else>已停止</span>
-                · 端口 {{ status.port }}
+                <span v-if="status.running">{{ t('运行中') }}</span>
+                <span v-else>{{ t('已停止') }}</span>
+                · {{ t('端口') }} {{ status.port }}
               </p>
               <p v-if="status.error" role="alert" class="mt-1 text-xs text-destructive">
                 {{ status.error }}
@@ -240,38 +259,42 @@ async function saveStorage() {
           </div>
 
           <Field>
-            <FieldLabel>端口</FieldLabel>
+            <FieldLabel>{{ t('端口') }}</FieldLabel>
             <div class="flex gap-2">
               <Input
                 v-model="portDraft"
-                aria-label="MCP 端口"
+                :aria-label="t('MCP 端口')"
                 inputmode="numeric"
                 placeholder="9527"
                 class="min-w-0 flex-1"
               />
-              <TooltipButton label="应用端口" size="icon-sm" :disabled="busy" @click="applyPort"
+              <TooltipButton
+                :label="t('应用端口')"
+                size="icon-sm"
+                :disabled="busy"
+                @click="applyPort"
                 ><Check
               /></TooltipButton>
             </div>
           </Field>
 
           <Field>
-            <FieldLabel>客户端配置</FieldLabel>
+            <FieldLabel>{{ t('客户端配置') }}</FieldLabel>
             <NativeSelect
               :model-value="client"
               :options="clientOptions"
-              aria-label="MCP 客户端"
+              :aria-label="t('MCP 客户端')"
               @update:model-value="(value: McpClient) => (client = value)"
             />
             <div class="flex gap-2">
               <Textarea
                 :model-value="configText"
-                aria-label="MCP 配置"
+                :aria-label="t('MCP 配置')"
                 readonly
                 rows="5"
                 class="min-w-0 flex-1 font-mono text-xs"
               />
-              <TooltipButton label="复制配置" size="icon-sm" @click="copyConfig"
+              <TooltipButton :label="t('复制配置')" size="icon-sm" @click="copyConfig"
                 ><Copy
               /></TooltipButton>
             </div>
@@ -279,28 +302,28 @@ async function saveStorage() {
         </section>
 
         <section class="space-y-3 border-t border-border pt-5">
-          <h3 class="text-sm font-medium text-[#172033]">存储</h3>
+          <h3 class="text-sm font-medium text-[#172033]">{{ t('存储') }}</h3>
 
           <Field>
-            <FieldLabel>数据目录</FieldLabel>
+            <FieldLabel>{{ t('数据目录') }}</FieldLabel>
             <div class="flex gap-2">
               <div
                 class="flex min-h-9 min-w-0 flex-1 items-center px-0.5 py-1.5 text-sm break-all select-all"
                 :class="dataDir ? '' : 'text-muted-foreground'"
                 :title="dataDir"
               >
-                {{ dataDir || '未设置' }}
+                {{ dataDir || t('未设置') }}
               </div>
               <TooltipButton
                 v-if="desktop"
-                label="修改数据目录"
+                :label="t('修改数据目录')"
                 size="icon-sm"
                 @click="chooseDataDir"
                 ><SquarePen
               /></TooltipButton>
               <TooltipButton
                 v-if="desktop"
-                label="打开数据目录"
+                :label="t('打开数据目录')"
                 size="icon-sm"
                 @click="revealDataDir"
                 ><FolderOpen
@@ -309,25 +332,25 @@ async function saveStorage() {
           </Field>
 
           <Field>
-            <FieldLabel>导出目录</FieldLabel>
+            <FieldLabel>{{ t('导出目录') }}</FieldLabel>
             <div class="flex gap-2">
               <div
                 class="flex min-h-9 min-w-0 flex-1 items-center px-0.5 py-1.5 text-sm break-all select-all"
                 :class="exportDir ? '' : 'text-muted-foreground'"
-                :title="exportDir || '系统下载文件夹'"
+                :title="exportDir || t('系统下载文件夹')"
               >
-                {{ exportDir || '系统下载文件夹' }}
+                {{ exportDir || t('系统下载文件夹') }}
               </div>
               <TooltipButton
                 v-if="desktop"
-                label="修改导出目录"
+                :label="t('修改导出目录')"
                 size="icon-sm"
                 @click="chooseExportDir"
                 ><SquarePen
               /></TooltipButton>
               <TooltipButton
                 v-if="desktop"
-                label="打开导出目录"
+                :label="t('打开导出目录')"
                 size="icon-sm"
                 :disabled="!exportDir.trim()"
                 @click="revealExportDir"
@@ -337,7 +360,7 @@ async function saveStorage() {
           </Field>
 
           <div class="flex justify-end">
-            <Button :disabled="busy" @click="saveStorage">保存存储设置</Button>
+            <Button :disabled="busy" @click="saveStorage">{{ t('保存存储设置') }}</Button>
           </div>
         </section>
       </div>

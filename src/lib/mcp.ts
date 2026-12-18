@@ -19,7 +19,7 @@ export type McpClient =
   | 'cherry'
   | 'generic'
 
-/** label 用 getter 在读取时生成文案 */
+/** label 用 getter 在读取时翻译，切换语言后渲染即可更新 */
 export const MCP_CLIENTS: { value: McpClient; label: string }[] = [
   { value: 'claude', label: 'Claude Code' },
   { value: 'codex', label: 'Codex' },

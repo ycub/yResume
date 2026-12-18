@@ -9,6 +9,7 @@ import {
   infoLinkTarget,
   fixedKindOf,
   normalizeInfoIcon,
+  isWorkYearsLabel,
   workYears,
   type InfoItem,
   type InfoIconKey,
@@ -37,7 +38,7 @@ const KINDS = computed<{ value: InfoKind; text: string; hint: string }[]>(() => 
 /** GitHub 条目额外提供贡献图开关 */
 const isGithub = computed(() => /github/i.test(props.item.label || ''))
 /** 工作年限条目：内容填起始年月，展示时自动换算 */
-const isWorkYears = computed(() => /工作年限/.test(props.item.label || ''))
+const isWorkYears = computed(() => isWorkYearsLabel(props.item.label || ''))
 const resolved = computed(() => resolveTheme(props.theme as any))
 
 /** 常用信息形式固定，不提供文本/链接切换；只有自定义信息可切换 */

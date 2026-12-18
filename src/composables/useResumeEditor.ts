@@ -3,6 +3,7 @@ import {
   createBlock,
   createSection,
   sectionOf,
+  SECTION_TEMPLATES,
   sectionTitleTaken,
   uniqueSectionTitle,
   type BlockKind,
@@ -11,6 +12,7 @@ import {
   type SectionColumn,
 } from '../lib/resume-model'
 import { useUndo } from './useUndo'
+import { t } from '../lib/i18n'
 
 export function useResumeEditor(data: Ref<ResumeData>) {
   const undo = useUndo(data)
@@ -30,7 +32,7 @@ export function useResumeEditor(data: Ref<ResumeData>) {
   function setSectionTitle(id: string, value: string) {
     const section = sectionOf(data.value, id)
     if (!section) return
-    const next = value.trim() || '自定义区块'
+    const next = value.trim() || t('自定义区块')
     if (section.title === next) return
     // 标题是逐字编辑，按 id 合并成一步撤销
     undo.snapshot(`title:${id}`, 1000)
@@ -68,7 +70,11 @@ export function useResumeEditor(data: Ref<ResumeData>) {
    */
   function addSection(templateId?: string): string | null {
     const section = createSection(templateId)
-    if (templateId && sectionTitleTaken(data.value.sections, section.title)) return null
+    if (templateId) {
+      const template = SECTION_TEMPLATES.find((x) => x.id === templateId)
+      const taken = (title: string) => sectionTitleTaken(data.value.sections, title)
+      if (taken(section.title) || (template && taken(template.title))) return null
+    }
     if (!templateId) section.title = uniqueSectionTitle(data.value.sections, section.title)
     structural(() => {
       data.value.sections.push(section)
@@ -149,7 +155,7 @@ export function useResumeEditor(data: Ref<ResumeData>) {
     structural(() => {
       data.value.infos.push(
         preset
-          ? { label: preset.label, value: '', kind: preset.kind, icon: preset.icon }
+          ? { label: t(preset.label), value: '', kind: preset.kind, icon: preset.icon }
           : { label: '', value: '', kind: 'text' },
       )
     })

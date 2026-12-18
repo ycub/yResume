@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { buildChart, type ContribDay } from '../../../lib/contrib-chart'
+import { t } from '~/lib/i18n'
 
 const props = defineProps<{ user: string; days?: ContribDay[]; total?: number }>()
 const chart = computed(() => buildChart(props.days || []))
@@ -11,9 +12,9 @@ const colors = ['#ebedf0', '#9be9a8', '#40c463', '#30a14e', '#216e39']
 </script>
 
 <template>
-  <section class="r-contrib" aria-label="GitHub 贡献">
+  <section class="r-contrib" :aria-label="t('GitHub 贡献')">
     <div class="r-contrib-scroll">
-      <svg :viewBox="`0 0 ${width} 98`" role="img" :aria-label="`${user} 近一年贡献`">
+      <svg :viewBox="`0 0 ${width} 98`" role="img" :aria-label="t('{user} 近一年贡献', { user })">
         <g v-for="w in chart.weeks" :key="w.x">
           <rect
             v-for="c in w.col"
@@ -30,7 +31,7 @@ const colors = ['#ebedf0', '#9be9a8', '#40c463', '#30a14e', '#216e39']
     </div>
     <div class="r-contrib-foot">
       <a :href="`https://github.com/${user}`" target="_blank" rel="noopener noreferrer">
-        近一年 {{ total ?? 0 }} 次贡献
+        {{ t('近一年 {n} 次贡献', { n: total ?? 0 }) }}
       </a>
       <span class="r-contrib-legend"
         ><span>Less</span>

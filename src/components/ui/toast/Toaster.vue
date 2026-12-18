@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { CircleCheck, Info, Loader2, OctagonX, TriangleAlert } from '@lucide/vue'
 import { Toast, ToastAction, ToastDescription, ToastRegion, ToastTitle } from '@ui-sdk/vue/toast'
+import { t } from '~/lib/i18n'
 
 /** 通知区：图标随 toast 类型变化，文字与动作由 ui-sdk 的 Toast 部件渲染 */
 const ICONS = {
@@ -14,7 +15,7 @@ const ICONS = {
 
 <template>
   <ToastRegion
-    aria-label="通知"
+    :aria-label="t('通知')"
     side="bottom"
     align="end"
     class="pointer-events-none z-[70] flex w-[22rem] max-w-[calc(100vw-2rem)] flex-col gap-2 p-4"

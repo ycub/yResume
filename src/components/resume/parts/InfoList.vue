@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { iconOf } from './info-icons'
 import { resolveTheme } from '../../../lib/resume-theme'
+import { t } from '~/lib/i18n'
 import {
   infoLinkTarget,
   visibleInfos,
@@ -36,7 +37,7 @@ function attrsOf(item: InfoItem) {
 </script>
 
 <template>
-  <div class="r-infos" aria-label="信息">
+  <div class="r-infos" :aria-label="t('信息')">
     <component
       :is="tagOf(item)"
       v-for="(item, i) in list"
@@ -50,8 +51,9 @@ function attrsOf(item: InfoItem) {
         class="r-info-icon"
         aria-hidden="true"
       />
-      <span v-if="resolved.showInfoLabels && item.label" class="r-info-label"
-        >{{ item.label }}：</span
+      <span v-if="resolved.showInfoLabels && item.label" class="r-info-label">{{
+        t('{label}：', { label: item.label })
+      }}</span
       ><span>{{ displayValue(item) }}</span>
     </component>
   </div>

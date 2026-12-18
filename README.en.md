@@ -92,7 +92,8 @@ Storage and settings
 --------------------
 
 - On desktop, data lives in the system app data directory and can be moved from settings, copying existing resumes
-- Settings open as a right-side drawer with MCP server and storage folders
+- Settings open as a right-side drawer with interface language, MCP server and storage folders
+- The interface supports Chinese and English; switching applies immediately and is remembered
 
 ---
 
@@ -184,7 +185,8 @@ src/
   components/shell/    Custom title bar and menus
   components/settings/ Settings drawer and about
   composables/         Editor state, undo, autosave, viewport
-  lib/                 Data model, storage, export, pagination and utilities
+  lib/                 Data model, storage, export, pagination, i18n and utilities
+  i18n/                UI translations
   pages/               Home and editor pages
 src-tauri/             Rust entry, Tauri config, capabilities, icons
 tests/                 Unit tests

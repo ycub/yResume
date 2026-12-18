@@ -2,6 +2,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { createApp } from 'vue'
 import { A4H, A4W, PAGE_CONTENT_H, PAGE_PAD, computeDocSlices } from './pdf/measure'
+import { t } from './i18n'
 
 const PAGE_BREATH = A4H - 2 * PAGE_PAD - PAGE_CONTENT_H
 
@@ -65,7 +66,7 @@ async function withOffscreenResume<T>(
 function measurePageCount(raw: unknown): Promise<number> {
   return withOffscreenResume(raw, (page, marginPx) => {
     const doc = page.querySelector('.resume-doc')
-    if (!(doc instanceof HTMLElement)) throw new Error('分页测量失败：简历未渲染')
+    if (!(doc instanceof HTMLElement)) throw new Error(t('分页测量失败：简历未渲染'))
     const contentH = doc.getBoundingClientRect().height
     const pageContentH = Math.max(200, A4H - 2 * marginPx - PAGE_BREATH)
     return Math.max(1, computeDocSlices(doc, 1, contentH, pageContentH, pageContentH + 10).length)
@@ -84,7 +85,7 @@ function exportResume(
       format === 'png'
         ? await exportResumePng(page, filename)
         : await exportResumePdf(page, filename)
-    if (!result.path) throw new Error('导出失败：未返回文件路径')
+    if (!result.path) throw new Error(t('导出失败：未返回文件路径'))
     return { name: result.name, path: result.path }
   })
 }

@@ -296,7 +296,7 @@ function setHeaderInfoLayout(value: HeaderInfoLayout) {
         :items="
           INFO_PRESETS.map((p) => ({
             key: p.label,
-            label: p.label,
+            label: t(p.label),
             icon: iconComponent(p.icon),
           }))
         "

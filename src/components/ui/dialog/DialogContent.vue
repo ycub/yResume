@@ -4,6 +4,7 @@ import { DialogBackdrop, DialogClose, DialogContent as UiDialogContent } from '@
 import { X } from '@lucide/vue'
 import { cn } from 'cn'
 import { popupBackdropClass, popupPanelClass } from '@/components/ui/popup-surface'
+import { t } from '~/lib/i18n'
 
 defineOptions({ inheritAttrs: false })
 
@@ -30,7 +31,7 @@ const props = withDefaults(
 
     <DialogClose
       v-if="showCloseButton"
-      aria-label="关闭"
+      :aria-label="t('关闭')"
       class="absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none"
     >
       <X class="size-4" />

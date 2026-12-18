@@ -11,6 +11,7 @@ import {
   type EntryMetaPosition,
   type ResumeTheme,
 } from './resume-theme'
+import { t as uiText } from './i18n'
 
 export type SectionId = 'skills' | 'education' | 'honors' | 'experience' | 'projects'
 export type BlockKind = 'text' | 'entry' | 'project'
@@ -229,7 +230,11 @@ export const INFO_KINDS: Record<string, InfoKind> = Object.fromEntries(
 
 /** 条目名称命中常用信息时返回固定形式，否则 undefined（自定义信息可自由切换） */
 export function fixedKindOf(label: string): InfoKind | undefined {
-  return INFO_KINDS[(label || '').trim()]
+  const key = (label || '').trim()
+  if (!key) return undefined
+  if (INFO_KINDS[key]) return INFO_KINDS[key]
+  const preset = INFO_PRESETS.find((p) => uiText(p.label) === key)
+  return preset?.kind
 }
 
 /** Iconify 图标名，形如 `lucide:phone` / `simple-icons:github` */
@@ -327,7 +332,7 @@ export function parseMarkdownLine(line: string): MarkdownLine {
 export function sectionFromTemplate(t: SectionTemplate, id: string): ResumeSection {
   return {
     id,
-    title: t.title,
+    title: uiText(t.title),
     hidden: false,
     blocks: t.blocks.map((kind, i) => createBlock(kind, `${id}-${kind}-${i}`)),
   }
@@ -338,7 +343,7 @@ export function createSection(templateId?: string): ResumeSection {
   const t = SECTION_TEMPLATES.find((x) => x.id === templateId)
   return t
     ? sectionFromTemplate(t, newId('sec'))
-    : { id: newId('sec'), title: '自定义区块', hidden: false, blocks: [] }
+    : { id: newId('sec'), title: uiText('自定义区块'), hidden: false, blocks: [] }
 }
 
 /** 同一份简历里区块标题唯一：判断 title 是否已被其它区块占用 */
@@ -533,7 +538,7 @@ function normalizeSection(raw: any, themeLayout: Partial<LegacyMetaLayout>): Res
   const layout = sectionMetaLayout(raw, id, themeLayout)
   return {
     id,
-    title: str(raw?.title) || '自定义区块',
+    title: str(raw?.title) || uiText('自定义区块'),
     hidden: raw?.hidden === true,
     blocks: arr<any>(raw?.blocks).map((b) => normalizeBlock(b, layout)),
     ...(normalizeColumn(raw?.column) ? { column: normalizeColumn(raw?.column) } : {}),
@@ -604,7 +609,7 @@ function legacySections(raw: any, themeLayout: Partial<LegacyMetaLayout>): Resum
           : [createBlock('text', `${id}-text-0`)]
     return {
       id,
-      title: str(c?.title) || '自定义区块',
+      title: str(c?.title) || uiText('自定义区块'),
       hidden: hidden.has(id),
       blocks,
     }
@@ -662,10 +667,15 @@ function legacyInfos(raw: any): InfoItem[] {
 
 /** 工作年限条目的内容：填起始年月（YYYY-MM），展示时自动换算成年限 */
 const WORK_YEARS_LABEL = '工作年限'
+const WORK_YEARS_RE = /工作年限|years of experience/i
+
+export function isWorkYearsLabel(label: string): boolean {
+  return WORK_YEARS_RE.test(label || '')
+}
 
 /** 工作年限条目的展示值：内容是 YYYY-MM 时换算成年限，否则原样显示（可手填「应届」等） */
 function displayValueOf(item: InfoItem): string {
-  if (/工作年限/.test(item.label || '')) {
+  if (isWorkYearsLabel(item.label || '')) {
     const years = workYears(item.value || '')
     if (years) return years
   }
@@ -824,7 +834,7 @@ export function normalizeResume(raw: any): ResumeData {
 
 export function validateResume(data: ResumeData): string[] {
   const errors: string[] = []
-  if (!data?.name || !String(data.name).trim()) errors.push('请填写姓名')
+  if (!data?.name || !String(data.name).trim()) errors.push(uiText('请填写姓名'))
   return errors
 }
 
@@ -849,7 +859,7 @@ export function visibleSections(data: ResumeData): ResumeSection[] {
 }
 
 export function sectionTitle(data: ResumeData, id: string): string {
-  return sectionOf(data, id)?.title || '自定义区块'
+  return sectionOf(data, id)?.title || uiText('自定义区块')
 }
 
 export function blockHasContent(b: SectionBlock): boolean {
@@ -873,9 +883,9 @@ export function workYears(workStart: string, now: Date = new Date()): string {
   months = Math.max(0, months)
   const y = Math.floor(months / 12)
   const mo = months % 12
-  if (y && mo) return `${y} 年 ${mo} 个月`
-  if (y) return `${y} 年`
-  return `${mo} 个月`
+  if (y && mo) return uiText('{y} 年 {mo} 个月', { y, mo })
+  if (y) return uiText('{y} 年', { y })
+  return uiText('{mo} 个月', { mo })
 }
 
 /** 从 GitHub 信息条目的显示值里解析用户名：支持裸用户名、github.com/xxx、完整链接 */

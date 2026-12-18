@@ -54,7 +54,9 @@ function addTemplate(template: SectionTemplate) {
   const id = props.editor.addSection(template.id)
   if (id) emit('select', id)
   else
-    toast.error(t('已有「{name}」区块，同一份简历里每个区块只能有一个', { name: template.title }))
+    toast.error(
+      t('已有「{name}」区块，同一份简历里每个区块只能有一个', { name: t(template.title) }),
+    )
 }
 function addBlank() {
   const id = props.editor.addSection()
@@ -77,12 +79,12 @@ function removeSection(id: string) {
 // 同一份简历每个区块只允许一个：已存在的模板区块不再出现在添加菜单里
 const sectionItems = computed(() => {
   const titles = new Set(props.data.sections.map((s) => s.title))
-  return ADDABLE_SECTION_TEMPLATES.filter((template) => !titles.has(template.title)).map(
-    (template) => ({
-      key: template.id,
-      label: template.label,
-    }),
-  )
+  return ADDABLE_SECTION_TEMPLATES.filter(
+    (template) => !titles.has(template.title) && !titles.has(t(template.title)),
+  ).map((template) => ({
+    key: template.id,
+    label: t(template.label),
+  }))
 })
 
 function addItem(key: string) {

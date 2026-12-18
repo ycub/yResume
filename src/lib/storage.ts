@@ -1,3 +1,5 @@
+import { setLocale, t } from './i18n'
+
 export interface StorageConfig {
   schemaVersion: 1
   dataDir: string
@@ -5,6 +7,8 @@ export interface StorageConfig {
   exportDir: string
   /** 包含全部经历的主简历；空字符串表示未设置 */
   masterResumeId: string
+  /** 界面语言；未设置时按中文 */
+  locale?: 'zh' | 'en'
   dataMigrated?: boolean
 }
 
@@ -44,6 +48,7 @@ function normalizeConfig(raw: unknown, fallback: StorageConfig): StorageConfig {
       typeof value.masterResumeId === 'string'
         ? value.masterResumeId.trim()
         : fallback.masterResumeId,
+    locale: value.locale === 'en' ? 'en' : value.locale === 'zh' ? 'zh' : fallback.locale,
     dataMigrated: value.dataMigrated === true || fallback.dataMigrated === true,
   }
 }
@@ -57,6 +62,7 @@ async function defaultConfig(): Promise<StorageConfig> {
       dataDir: await appDataDir(),
       exportDir: '',
       masterResumeId: '',
+      locale: 'zh',
       dataMigrated: false,
     }
   }
@@ -65,6 +71,7 @@ async function defaultConfig(): Promise<StorageConfig> {
     dataDir: 'resumes',
     exportDir: '',
     masterResumeId: '',
+    locale: 'zh',
     dataMigrated: true,
   }
 }
@@ -149,6 +156,14 @@ export async function updateStorageConfig(patch: Partial<StorageConfig>): Promis
   return next
 }
 
+/** 启动时把已保存的界面语言应用上；语言独立于简历数据 */
+export async function applyStoredLocale(): Promise<void> {
+  try {
+    const config = await getStorageConfig()
+    if (config.locale) setLocale(config.locale)
+  } catch {}
+}
+
 export async function allowDataDirectory(directory: string): Promise<string> {
   const { invoke } = await import('@tauri-apps/api/core')
   return invoke<string>('allow_data_directory', { directory })
@@ -168,7 +183,7 @@ export async function pickDirectory(defaultPath?: string): Promise<string | null
 
 export async function openDirectory(dir: string): Promise<void> {
   const target = dir.trim()
-  if (!target) throw new Error('目录不能为空')
+  if (!target) throw new Error(t('目录不能为空'))
   if (!isDesktopRuntime()) return
   await revealDataDirectory(target)
 }

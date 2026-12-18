@@ -14,6 +14,7 @@ import { requestImportResume } from '~/composables/useFileActions'
 import { useViewport } from '~/composables/useViewport'
 import { startRenderTaskListener } from '~/lib/mcp-render'
 import { isDesktopRuntime, isMobileRuntime } from '~/lib/storage'
+import { t } from '~/lib/i18n'
 
 const route = useRoute()
 const router = useRouter()
@@ -55,7 +56,7 @@ onMounted(async () => {
       await flushActiveAutosave()
     } catch (e) {
       closing = false
-      toast.error(e instanceof Error ? e.message : '保存失败，请重试后再关闭')
+      toast.error(e instanceof Error ? e.message : t('保存失败，请重试后再关闭'))
       return
     }
     await getCurrentWebviewWindow().destroy()
@@ -87,7 +88,7 @@ onBeforeUnmount(() => {
           <component :is="Component" :key="route.fullPath" />
           <template #fallback
             ><div class="flex h-full items-center justify-center text-sm text-[#6b7280]">
-              加载中…
+              {{ t('加载中…') }}
             </div></template
           >
         </Suspense>
