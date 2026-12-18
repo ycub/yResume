@@ -53,7 +53,7 @@ async function openRepo() {
     <DialogContent class="sm:max-w-md">
       <DialogHeader>
         <DialogTitle>{{ t('关于 yResume') }}</DialogTitle>
-        <DialogDescription>{{ t('本地优先的简历制作工具') }}</DialogDescription>
+        <DialogDescription>{{ t('桌面简历编辑器') }}</DialogDescription>
       </DialogHeader>
 
       <dl class="grid grid-cols-[5rem_1fr] items-baseline gap-x-3 gap-y-2.5 py-1 text-sm">

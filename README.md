@@ -5,7 +5,7 @@
 <h1 align="center">yResume</h1>
 
 <p align="center">
-  <strong>A local-first desktop resume editor with a built-in MCP server.</strong>
+  <strong>A desktop resume editor with a built-in MCP server.</strong>
 </p>
 
 <p align="center">
@@ -30,12 +30,11 @@
 
 ## Overview
 
-yResume is a local-first desktop resume editor for Windows. It combines structured editing, layout controls, A4 paginated preview, PDF and PNG export, and a built-in MCP server in a single application.
+yResume is a desktop resume editor for Windows. It combines structured editing, layout controls, A4 paginated preview, PDF and PNG export, and a built-in MCP server in a single application.
 
-- **Local-first** — Resume data, photos, and settings are stored on the local machine.
 - **Structured editing** — Content editing, layout adjustment, and preview are handled in the same workspace.
 - **Consistent export** — Preview and exported files follow the same pagination and layout.
-- **AI integration** — MCP-compatible clients can read and update resume data on the local machine.
+- **AI integration** — MCP-compatible clients can read and update resume data through the built-in MCP server.
 
 ## Features
 
@@ -75,16 +74,16 @@ yResume is a local-first desktop resume editor for Windows. It combines structur
 
 ### AI and MCP
 
-- Built-in MCP server bound to localhost only
+- Built-in MCP server for AI-assisted resume workflows
 - Enable, disable, and configure the MCP service from Settings
-- Compatible AI clients can read and write resume data through the MCP server or local JSON files
+- Compatible AI clients can read and update resume data through the MCP server
 - Workflows for creating tailored resume versions without overwriting the master resume
 
 ### Desktop Experience
 
 - Simplified Chinese and English interface
 - Settings drawer for language, MCP service, and storage locations
-- Configurable local data and export folders
+- Configurable data and export folders
 - Desktop title bar with File menu, About dialog, and window controls
 
 ## Screenshots

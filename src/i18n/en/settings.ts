@@ -37,7 +37,7 @@ const messages: Record<string, string> = {
   保存存储设置失败: 'Failed to save storage settings',
   // 关于
   '关于 yResume': 'About yResume',
-  本地优先的简历制作工具: 'A local-first resume builder',
+  桌面简历编辑器: 'A desktop resume editor',
   版本: 'Version',
   运行环境: 'Runtime',
   技术栈: 'Tech stack',

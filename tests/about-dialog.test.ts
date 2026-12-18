@@ -14,6 +14,7 @@ describe('关于弹窗', () => {
     await vi.waitFor(() => expect(w.text()).toContain('关于 yResume'))
 
     const text = w.text()
+    expect(text).toContain('桌面简历编辑器')
     expect(text).toContain('版本')
     expect(text).toContain('运行环境')
     expect(text).toContain('浏览器预览')

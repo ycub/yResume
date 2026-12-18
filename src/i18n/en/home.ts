@@ -115,7 +115,7 @@ const messages: Record<string, string> = {
 
   // 关于弹窗
   '关于 yResume': 'About yResume',
-  本地优先的简历制作工具: 'A local-first resume builder',
+  桌面简历编辑器: 'A desktop resume editor',
   版本: 'Version',
   '读取中…': 'Loading…',
   运行环境: 'Runtime',
