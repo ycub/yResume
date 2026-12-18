@@ -1,19 +1,27 @@
-# 更新日志
+# Changelog
 
 ## v0.1.0
 
-首个公开版本。
+### English
 
-- 可视化简历编辑：区块、条目、项目块，支持 Markdown 列表与照片裁剪
-- 单栏 / 双栏版式，区块标题样式、对齐、字体、加粗独立设置
-- 头部布局拆成正交设置：文字对齐、照片位置、信息单行 / 双列
-- A4 连续 / 分页预览；导出的 PDF 文字可选中、可搜索，PNG 与预览一致
-- 界面支持中文与 English，可在设置中切换
-- 单行标题栏：「文件」菜单（新建、导入）、关于，以及设置与窗口按钮
-- 设置以右侧边栏呈现，集中管理语言、MCP 服务与存储目录
-- 存储设置可分别指定数据目录与导出目录，导出菜单可直接打开导出目录
-- 桌面端数据统一放在 `%APPDATA%\ycub\yResume`，启动时自动迁移旧目录
-- 内置 MCP 服务端（仅监听 127.0.0.1），AI agent 可直接读写简历；也可直接编辑本地 JSON
-- 主简历标记与投递版本：以主简历为唯一事实来源，按岗位生成新简历
-- 数据全部保存在本地，不上传服务器
-- 通知不遮挡按钮，约 2 秒后自动关闭
+Initial public release for Windows 10/11 (x64).
+
+- **Local-first** — Resume data, photos, and settings are stored locally.
+- **Structured editing** — Sections, entries, project blocks, custom sections, Markdown lists, and photo cropping.
+- **Layout and styling** — Single-column and two-column layouts, independent section heading styles, header layout controls, typography, spacing, margins, density, and accent colors.
+- **Preview and export** — Continuous and paginated A4 preview, selectable and searchable PDF export, PNG export, and consistent pagination.
+- **Resume management** — Create, rename, duplicate, delete, JSON import, search, sort, batch operations, master resume, and tailored versions.
+- **MCP integration** — Built-in local MCP server and compatibility with MCP-capable AI clients.
+- **Interface and storage** — Simplified Chinese and English interface, settings drawer, and configurable local data and export folders.
+
+### 简体中文
+
+首个公开版本，支持 Windows 10/11（x64）。
+
+- **本地优先**：简历数据、照片与设置保存在本机。
+- **结构化编辑**：支持区块、条目、项目块、自定义区块、Markdown 列表与照片裁剪。
+- **版式与样式**：支持单栏与双栏布局、区块标题样式、头部布局、字体与间距、页边距、整体密度与强调色设置。
+- **预览与导出**：支持 A4 连续预览与分页预览、文字可选且可搜索的 PDF 导出、PNG 导出，预览与导出保持分页一致。
+- **简历管理**：支持新建、重命名、复制、删除、JSON 导入、搜索、排序、批量操作、主简历与投递版本。
+- **MCP 集成**：内置本地 MCP 服务，支持兼容 MCP 的 AI 客户端读写简历数据。
+- **界面与存储**：支持简体中文与英文界面、设置侧栏，以及本地数据目录与导出目录配置。
